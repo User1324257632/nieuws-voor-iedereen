@@ -1,0 +1,141 @@
+/* ======================================================================
+   Beweging: vloeiende overgangen, licht/donker, laadbalk, volledig scherm
+   Uit te zetten bij Instellingen > Geluiden en beweging. Staat Windows op
+   "minder animaties", dan blijft alles vanzelf stil staan.
+   ====================================================================== */
+const wacht = ms => new Promise(r => setTimeout(r, ms));
+const rustigOS = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function animatiesAan(){ return !!(S.start && S.start.inst && S.start.inst.animaties !== false) && !rustigOS(); }
+
+/* Laat een laadscherm altijd even staan, zodat duidelijk is dát er iets geladen wordt */
+async function minstens(belofte, ms){
+  const [r] = await Promise.all([belofte, wacht(ms == null ? 650 : ms)]);
+  return r;
+}
+
+/* ---------------- Licht, donker of automatisch ---------------- */
+const donkerMedia = matchMedia("(prefers-color-scheme: dark)");
+function isDonker(I){
+  I = I || S.start.inst;
+  if (I.thema === "donker") return true;
+  if (I.thema === "licht") return false;
+  return S.sysDonker != null ? S.sysDonker : donkerMedia.matches;
+}
+function zetThema(I, animeer){
+  const d = isDonker(I);
+  document.documentElement.style.colorScheme = d ? "dark" : "light";
+  if (document.body.classList.contains("donker") === d) return;
+  const wissel = () => document.body.classList.toggle("donker", d);
+  if (animeer && animatiesAan() && document.startViewTransition) document.startViewTransition(wissel);
+  else wissel();
+}
+donkerMedia.addEventListener("change", e => { S.sysDonker = e.matches; if (S.start) zetThema(S.start.inst, true); });
+function systeemThema(waarde){
+  if (waarde == null || waarde === S.sysDonker) return;
+  S.sysDonker = waarde; if (S.start) zetThema(S.start.inst, true);
+}
+
+/* ---------------- Overgang tussen schermen ---------------- */
+const IN_KLASSEN = ["in-rechts", "in-links", "in-fade", "in-zacht"];
+const OPKOMERS = ".lijst > *, .tegels > *, .paneel, .vak, .weerdagen > *, .tijdlijn > *, .snelrij > *, .grotetegels > *, .puzzelkeuze > *, .zenders > *, .waarschuwingen > *, .weernu, .leeg, .stemmen > *, .ochtendlijst > *, .inhetkort > li";
+function viewId(v){ return !v ? "" : v.soort === "rubriek" ? v.id : v.soort; }
+function bepaalRichting(oud, nieuw){
+  if (!oud) return "in-fade";
+  if (nieuw.soort === "artikel") return oud.soort === "artikel" && nieuw.i < oud.i ? "in-links" : "in-rechts";
+  if (oud.soort === "artikel") return "in-links";
+  const volgorde = $$(".pil").map(p => p.dataset.ga);
+  const a = volgorde.indexOf(viewId(oud)), b = volgorde.indexOf(viewId(nieuw));
+  if (a === b && a >= 0) return "in-zacht";
+  if (a >= 0 && b >= 0) return b > a ? "in-rechts" : "in-links";
+  return "in-fade";
+}
+function nieuweView(oud, nieuw){ S.animRichting = bepaalRichting(oud, nieuw); S.gaTijd = performance.now(); }
+function animeerInhoud(){
+  const el = $("#inhoud");
+  if (!animatiesAan()){ el.classList.remove(...IN_KLASSEN); return; }
+  let k = null;
+  if (S.animRichting){ k = S.animRichting; S.animRichting = null; }
+  else if (performance.now() - (S.gaTijd || 0) < 6000){ k = "in-zacht"; S.gaTijd = 0; }
+  if (!k) return;
+  el.classList.remove(...IN_KLASSEN); void el.offsetWidth; el.classList.add(k);
+  if (el.querySelector(".skelet")) return;
+  let i = 0;
+  el.querySelectorAll(OPKOMERS).forEach(x => { if (i < 14 && !x.closest(".skelet")){ x.style.setProperty("--i", i++); x.classList.add("opkomen"); } });
+}
+/* Een element opnieuw laten "ploppen" of inschuiven */
+function herstart(el, klasse){ if (!el || !animatiesAan()) return; el.classList.remove(klasse); void el.offsetWidth; el.classList.add(klasse); }
+
+/* ---------------- Laadbalk bovenaan (zoals op nieuwssites) ---------------- */
+const STIL_LADEN = /^\/api\/(status|spraakstatus|jsfout|spraak|plaats|leer|verbinding)/;
+let laadTeller = 0, laadKlaarTimer = null;
+function laadStart(pad){
+  if (STIL_LADEN.test(pad)) return false;
+  laadTeller++; clearTimeout(laadKlaarTimer);
+  const l = $("#laadlijn"); if (l && !l.classList.contains("bezig")){ l.classList.remove("klaar"); void l.offsetWidth; l.classList.add("bezig"); }
+  return true;
+}
+function laadStop(){
+  laadTeller = Math.max(0, laadTeller - 1);
+  if (laadTeller) return;
+  laadKlaarTimer = setTimeout(() => { const l = $("#laadlijn"); if (!l) return; l.classList.remove("bezig"); l.classList.add("klaar"); }, 120);
+}
+
+/* ---------------- Voetbaluitslagen: rustig doorlopende band ---------------- */
+function uitslagenLoop(strip){
+  if (!strip || !animatiesAan() || !strip.children.length) return;
+  requestAnimationFrame(() => {
+    const eenmaal = strip.innerHTML, perRonde = strip.children.length;
+    strip.innerHTML = `<div class="looprij">${eenmaal}</div>`;
+    strip.classList.add("loopt");
+    const rij = strip.firstElementChild;
+    /* Eén ronde moet breder zijn dan de strook, anders zie je het begin weer opduiken */
+    let ronde = eenmaal, keer = 1;
+    while (rij.scrollWidth < strip.clientWidth + 80 && keer < 10){ ronde += eenmaal; keer++; rij.innerHTML = ronde; }
+    const aantal = rij.children.length;
+    rij.innerHTML = ronde + ronde;                      /* twee keer achter elkaar: naadloos */
+    [...rij.children].forEach((c, k) => { if (k >= perRonde) c.setAttribute("aria-hidden", "true"); });
+    const afstand = rij.children[aantal].offsetLeft - rij.children[0].offsetLeft;
+    rij.style.setProperty("--afstand", -afstand + "px");
+    rij.style.animationDuration = Math.max(20, afstand / 30) + "s";   /* ongeveer 30 beeldpunten per seconde */
+  });
+}
+
+/* ---------------- Volledig scherm (F11) ---------------- */
+async function volledigScherm(viaToets, stil){
+  const r = await api("/api/volledig", {}).catch(() => ({ok:false}));
+  if (r.ok) S.volledig = r.aan;
+  else {
+    if (viaToets) return;                            /* in Edge/Chrome regelt F11 dit zelf */
+    if (!document.fullscreenElement){ await document.documentElement.requestFullscreen().catch(() => {}); S.volledig = true; }
+    else { await document.exitFullscreen().catch(() => {}); S.volledig = false; }
+  }
+  zetVolledigKnop();
+  if (!stil) toast(S.volledig ? "Volledig scherm. Druk op F11 of Esc om terug te gaan." : "Weer een gewoon venster");
+}
+function zetVolledigKnop(){
+  const b = $("#volledigknop"); if (!b) return;
+  b.innerHTML = ic(S.volledig ? "verklein" : "vergroot") + `<span>${S.volledig ? "Volledig scherm uit" : "Volledig scherm"}</span>`;
+}
+document.addEventListener("fullscreenchange", () => { S.volledig = !!document.fullscreenElement; zetVolledigKnop(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "F11"){ e.preventDefault(); volledigScherm(true); }
+  else if (e.key === "Escape" && S.volledig && !document.body.classList.contains("ttvol") && !document.body.classList.contains("spelvol-aan") && !document.querySelector(".dialoogscherm, #setup") && !$("#lade").classList.contains("open") && S.view && S.view.soort !== "artikel"){ volledigScherm(true); }
+}, true);
+
+/* ---------------- Afsluiten, met de vraag of u het zeker weet ---------------- */
+function vraagAfsluiten(){
+  if (document.querySelector(".afsluitvraag")){ herstart(document.querySelector(".afsluitvraag .dialoogkaart"), "schud"); return; }
+  lade(false); GELUID.speel("tik");
+  const el = dialoog("Weet u zeker dat u wilt afsluiten?", `<div class="afsluitbeeld">${LOGO}<span class="afsluitic">${ic("aanuit")}</span></div>
+    <p>Het programma wordt gesloten. Uw bewaarde artikelen en instellingen blijven bewaard. Tot de volgende keer!</p>`,
+    [{t:"Nee, blijven"}, {t:"Ja, afsluiten", ic:"aanuit", hoofd:true, f: async () => {
+      S.afsluitenOk = true; stopSpraak(); stopRadio();
+      const r = await api("/api/afsluiten", {}).catch(() => ({ok:false}));
+      if (!r.eigen_venster){ window.close(); setTimeout(() => inhoud(`<div class="leeg"><h2>Het programma is afgesloten</h2><p>U kunt dit venster nu sluiten.</p></div>`), 400); }
+    }}]);
+  el.classList.add("afsluitvraag");
+  const nee = [...el.querySelectorAll(".dialoogknoppen button")].find(b => !b.classList.contains("hoofd"));
+  if (nee) setTimeout(() => nee.focus(), 40);      /* Enter betekent: blijven */
+}
+/* In Edge/Chrome vraagt de browser het zelf bij het kruisje; het eigen venster doet dat met een eigen vraag */
+window.addEventListener("beforeunload", e => { if (S.start && !S.start.eigen_venster && !S.afsluitenOk){ e.preventDefault(); e.returnValue = ""; } });

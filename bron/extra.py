@@ -1,0 +1,497 @@
+
+# ==========================================================================
+# Extra's: Teletekst, weerwaarschuwingen, meldingen, delen, updates
+# ==========================================================================
+
+# Zet hier het adres van een klein JSON-bestand om automatische updates aan te zetten, bijvoorbeeld:
+# {"versie": "5.1", "url": "https://.../NieuwsVoorIedereen-setup.exe", "notities": "Nieuwe puzzels"}
+# Leeg laten = geen update-controle.
+UPDATE_URL = ""
+
+# Of makkelijker: zet de app op GitHub en vul hier "gebruikersnaam/projectnaam" in, bijvoorbeeld
+# UPDATE_GITHUB = "jansen/nieuws-voor-iedereen". De app kijkt dan bij de nieuwste 'Release' op GitHub.
+# Zie GITHUB.txt voor de uitleg stap voor stap.
+UPDATE_GITHUB = ""
+
+
+def _github_release(repo):
+    """Haalt de nieuwste release van GitHub op en zet die om naar hetzelfde formaat als UPDATE_URL."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repo):
+        raise ValueError("Ongeldige GitHub-naam")
+    data, _ = haal_op(f"https://api.github.com/repos/{repo}/releases/latest", timeout=10)
+    rel = json.loads(data.decode("utf-8"))
+    bestanden = rel.get("assets") or []
+    # Alleen een installatieprogramma (…setup.exe) wordt vanzelf geïnstalleerd; anders gaat de downloadpagina open.
+    exe = next((a for a in bestanden if str(a.get("name", "")).lower().endswith("setup.exe")), None)
+    return {"versie": str(rel.get("tag_name", "")).lstrip("vV").strip(),
+            "url": exe.get("browser_download_url", "") if exe else "",
+            "pagina": rel.get("html_url", ""),
+            "notities": str(rel.get("body") or rel.get("name") or "")}
+
+
+
+class _TeletekstSchoon(HTMLParser):
+    """Laat van een Teletekst-pagina alleen gekleurde tekst en paginalinks over."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.uit = []
+        self.open = []
+
+    @staticmethod
+    def _klassen(attrs):
+        k = dict(attrs).get("class") or ""
+        return " ".join(c for c in k.split() if re.fullmatch(r"[a-z\-]{1,20}", c))
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "span":
+            self.uit.append(f'<span class="{self._klassen(attrs)}">')
+            self.open.append("span")
+        elif tag == "a":
+            href = dict(attrs).get("href") or ""
+            m = re.fullmatch(r"#?(\d{3}(?:-\d{1,2})?)", href.strip())
+            if m:
+                self.uit.append(f'<a class="{self._klassen(attrs)}" data-tt="{m.group(1)}">')
+            else:
+                self.uit.append(f'<a class="{self._klassen(attrs)}">')
+            self.open.append("a")
+
+    def handle_endtag(self, tag):
+        if tag in ("span", "a") and tag in self.open:
+            while self.open:
+                t = self.open.pop()
+                self.uit.append(f"</{t}>")
+                if t == tag:
+                    break
+
+    def handle_data(self, data):
+        self.uit.append(htmlmod.escape(data, quote=False))
+
+    def resultaat(self):
+        while self.open:
+            self.uit.append(f"</{self.open.pop()}>")
+        return "".join(self.uit)
+
+
+def haal_teletekst(pagina):
+    if not re.fullmatch(r"\d{3}(-\d{1,2})?", pagina or ""):
+        raise ValueError("Ongeldig paginanummer")
+    data, _ = haal_op(f"https://teletekst-data.nos.nl/json/{pagina}", timeout=10)
+    j = json.loads(data.decode("utf-8"))
+    p = _TeletekstSchoon()
+    p.feed(j.get("content") or "")
+    p.close()
+    snel = [{"titel": str(x.get("title", ""))[:30], "pagina": str(x.get("page", ""))}
+            for x in (j.get("fastTextLinks") or []) if re.fullmatch(r"\d{3}", str(x.get("page", "")))]
+    nr = lambda x: x if re.fullmatch(r"\d{3}(-\d{1,2})?", str(x or "")) else ""
+    return {"pagina": pagina, "vorige": nr(j.get("prevPage")), "volgende": nr(j.get("nextPage")),
+            "vorigesub": nr(j.get("prevSubPage")), "volgendesub": nr(j.get("nextSubPage")),
+            "snel": snel[:4], "inhoud": p.resultaat()}
+
+
+# ---------------- Weerwaarschuwingen (MeteoAlarm / KNMI) ----------------
+
+WAARSCHUWING_SOORT = {
+    "wind": "harde wind", "thunderstorm": "onweer", "thunderstorms": "onweer", "rain": "veel regen",
+    "snowice": "sneeuw en gladheid", "snow": "sneeuw", "ice": "gladheid", "fog": "dichte mist",
+    "hightemperature": "hitte", "lowtemperature": "strenge kou", "coastalevent": "hoog water aan de kust",
+    "flooding": "overstromingen", "rainflood": "wateroverlast", "forestfire": "natuurbrandgevaar",
+}
+GEBIED_NL = {
+    "northholland": "Noord-Holland", "southholland": "Zuid-Holland", "northbrabant": "Noord-Brabant",
+    "friesland": "Friesland", "fryslan": "Friesland", "groningen": "Groningen", "drenthe": "Drenthe",
+    "overijssel": "Overijssel", "flevoland": "Flevoland", "gelderland": "Gelderland", "utrecht": "Utrecht",
+    "zeeland": "Zeeland", "limburg": "Limburg", "flushing": "Vlissingen", "ijsselmeerarea": "IJsselmeergebied",
+    "waddenislands": "Waddeneilanden", "waddensea": "Waddenzee",
+}
+NIVEAU = {"geel": 1, "oranje": 2, "rood": 3}
+
+
+def _in_veelhoek(lat, lon, punten):
+    binnen = False
+    j = len(punten) - 1
+    for i in range(len(punten)):
+        yi, xi = punten[i]
+        yj, xj = punten[j]
+        if ((yi > lat) != (yj > lat)) and (lon < (xj - xi) * (lat - yi) / ((yj - yi) or 1e-12) + xi):
+            binnen = not binnen
+        j = i
+    return binnen
+
+
+def tijd_tekst(d):
+    nu = datetime.now(d.tzinfo)
+    if d.date() == nu.date():
+        return f"vandaag {d:%H:%M}"
+    if d.date() == (nu + timedelta(days=1)).date():
+        return f"morgen {d:%H:%M}"
+    return f"{DAGEN[d.weekday()]} {d:%H:%M}"
+
+
+def haal_waarschuwingen(provincie="", lat=None, lon=None):
+    data, _ = haal_op("https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-" + LAND.get("meteoalarm", "netherlands"), timeout=10)
+    root = ET.fromstring(data)
+    nu = datetime.now().astimezone()
+    mijn = _sleutel(provincie)
+    if mijn == "fryslan":
+        mijn = "friesland"
+    uit, gezien = [], set()
+    for entry in root.iter():
+        if _lokaal(entry.tag) != "entry":
+            continue
+        v = {}
+        veelhoeken = []
+        for k in entry.iter():
+            naam = _lokaal(k.tag)
+            if naam == "polygon" and k.text:
+                veelhoeken.append(k.text)
+            elif naam in ("title", "areaDesc", "event", "onset", "expires", "severity", "effective"):
+                v.setdefault(naam, (k.text or "").strip())
+        titel = v.get("title", "")
+        m = re.search(r"\b(yellow|orange|red)\s+(.+?)\s+warning", titel, re.I)
+        if m:
+            niveau = {"yellow": "geel", "orange": "oranje", "red": "rood"}[m.group(1).lower()]
+            soort_en = m.group(2)
+        else:
+            niveau = {"moderate": "geel", "severe": "oranje", "extreme": "rood"}.get(v.get("severity", "").lower())
+            soort_en = re.sub(r"^(minor|moderate|severe|extreme)\s+", "", v.get("event", ""), flags=re.I)
+        if not niveau:
+            continue
+        eind = lees_datum(v.get("expires"))
+        begin = lees_datum(v.get("onset") or v.get("effective"))
+        if eind and eind < nu:
+            continue
+        if begin and begin > nu + timedelta(hours=48):
+            continue
+        gebied_k = _sleutel(v.get("areaDesc", ""))
+        gebied = GEBIED_NL.get(gebied_k, v.get("areaDesc", ""))
+        relevant = True
+        if lat is not None and lon is not None:
+            relevant = gebied_k == mijn or (mijn and mijn in gebied_k)
+            for tekst in veelhoeken:
+                try:
+                    punten = [tuple(float(x) for x in p.split(",")) for p in tekst.split()]
+                    if len(punten) >= 3 and _in_veelhoek(lat, lon, punten):
+                        relevant = True
+                except ValueError:
+                    pass
+        if not relevant:
+            continue
+        soort = WAARSCHUWING_SOORT.get(_sleutel(soort_en), soort_en.lower())
+        sleutel = (niveau, soort, gebied)
+        if sleutel in gezien:
+            continue
+        gezien.add(sleutel)
+        tekst = f"Code {niveau}: {soort}" + (f" in {gebied}" if gebied else "")
+        if begin and begin > nu:
+            tekst += f", vanaf {tijd_tekst(begin)}"
+        if eind:
+            tekst += f", tot {tijd_tekst(eind)}"
+        uit.append({"niveau": niveau, "soort": soort, "gebied": gebied, "tekst": tekst + ".",
+                    "sleutel": "|".join(sleutel)})
+    uit.sort(key=lambda w: -NIVEAU[w["niveau"]])
+    return uit[:8]
+
+
+# ---------------- Meldingen in Windows ----------------
+
+TOAST_SCRIPT = (
+    "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
+    "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null;"
+    "$x = New-Object Windows.Data.Xml.Dom.XmlDocument;"
+    "$x.LoadXml([System.IO.File]::ReadAllText('__PAD__', [System.Text.Encoding]::UTF8));"
+    "$t = [Windows.UI.Notifications.ToastNotification]::new($x);"
+    "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("
+    "'{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($t)"
+)
+
+
+def toon_windows_melding(titel, tekst):
+    if not sys.platform.startswith("win"):
+        return False
+    xml = ("<toast><visual><binding template=\"ToastGeneric\">"
+           f"<text>{htmlmod.escape(titel)}</text><text>{htmlmod.escape(tekst)}</text>"
+           "</binding></visual></toast>")
+    fd, pad = tempfile.mkstemp(suffix=".xml", prefix="nieuws_melding_")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(xml)
+    try:
+        subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+                          TOAST_SCRIPT.replace("__PAD__", pad.replace("'", "''"))],
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        threading.Timer(30, lambda: os.path.exists(pad) and os.remove(pad)).start()
+        LOG.info("Melding getoond: %s", titel)
+        return True
+    except Exception as e:
+        LOG.warning("Melding kon niet worden getoond: %s", e)
+        return False
+
+
+VENSTER = {}
+
+
+def systeem_donker():
+    """True als Windows op donkere modus staat, False bij licht, None als het onbekend is."""
+    if os.name != "nt":
+        return None
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+            return winreg.QueryValueEx(k, "AppsUseLightTheme")[0] == 0
+    except OSError:
+        return None
+
+
+def open_extern(adres):
+    """Opent een mailto:-link of installatiebestand met het standaardprogramma."""
+    if sys.platform.startswith("win"):
+        os.startfile(adres)  # noqa: S606
+    else:
+        import webbrowser
+        webbrowser.open(adres)
+
+
+def versie_tuple(v):
+    return tuple(int(x) for x in re.findall(r"\d+", str(v))[:4]) or (0,)
+
+
+class ExtraMixin:
+    """Extra functies van de dienst (wordt samengevoegd met Dienst)."""
+
+    def _extra_init(self):
+        self.tt_cache = {}
+        self.waarsch = (0, [])
+        self.gemeld = set()
+        self.meld_tijden = []
+        self.basis_gezet = False
+        self.update_info = None
+
+    # ---- Teletekst
+    def api_teletekst(self, q, b):
+        p = q.get("p", "101")
+        c = self.tt_cache.get(p)
+        if c and time.time() - c[0] < 60:
+            return c[1]
+        try:
+            res = haal_teletekst(p)
+            self.bron("teletekst", "Teletekst", True, f"pagina {p}")
+        except ValueError:
+            raise
+        except Exception as e:
+            if "404" not in str(e):
+                self.bron("teletekst", "Teletekst", False, e)
+            raise
+        self.tt_cache[p] = (time.time(), res)
+        if len(self.tt_cache) > 200:
+            self.tt_cache.clear()
+        return res
+
+    # ---- Weerwaarschuwingen
+    def waarschuwingen(self, vers=False):
+        tijd, lijst = self.waarsch
+        if vers or time.time() - tijd > 600:
+            try:
+                lijst = haal_waarschuwingen(self.inst.get("provincie", ""), self.inst.get("lat"), self.inst.get("lon"))
+                self.waarsch = (time.time(), lijst)
+                self.bron("waarsch", "Weerwaarschuwingen", True, f"{len(lijst)} waarschuwing(en)")
+            except Exception as e:
+                self.bron("waarsch", "Weerwaarschuwingen", False, e)
+        return lijst
+
+    def api_radar(self, q, b):
+        """Regenradar voor elk land (RainViewer): de beschikbare beelden van de afgelopen twee uur."""
+        tijd, info = getattr(self, "radar_cache", (0, None))
+        if not info or time.time() - tijd > 300:
+            data, _ = haal_op("https://api.rainviewer.com/public/weather-maps.json", timeout=10)
+            j = json.loads(data.decode("utf-8"))
+            beelden = [{"tijd": datetime.fromtimestamp(int(f["time"])).strftime("%H:%M"), "pad": str(f["path"])}
+                       for f in (j.get("radar") or {}).get("past") or [] if re.fullmatch(r"/v2/radar/[\w]+", str(f.get("path", "")))]
+            info = {"host": "https://tilecache.rainviewer.com", "beelden": beelden}
+            self.radar_cache = (time.time(), info)
+        midden = {"NL": (52.2, 5.3), "GB": (54.0, -2.5), "DE": (51.1, 10.4), "FR": (46.6, 2.4)}.get(LAND["code"], (52.2, 5.3))
+        lat, lon = self.inst.get("lat"), self.inst.get("lon")
+        return {**info, "lat": lat if lat is not None else midden[0], "lon": lon if lon is not None else midden[1],
+                "eigen_plek": lat is not None, "zoom": 7 if lat is not None else 6}
+
+    def api_waarschuwingen(self, q, b):
+        return {"waarschuwingen": self.waarschuwingen()}
+
+    # ---- Ochtendoverzicht
+    def api_ochtend(self, q, b):
+        nu = datetime.now()
+        vandaag = nu.date().isoformat()
+        toon = (bool(self.inst.get("ochtendoverzicht", True)) and 5 <= nu.hour < 12
+                and self.inst.get("ochtend_datum") != vandaag) or q.get("altijd") == "1"
+        if not toon:
+            return {"toon": False}
+        koppen = self._items_voor("algemeen")[:5]
+        regio = self._items_voor("regio", netwerk=False)[:1] if self.huidige_omroep() else []
+        weer = None
+        if self.inst.get("lat") is not None:
+            if not self.weer:
+                self.ververs_weer()
+            w = self.weer or {}
+            d = w.get("daily") or {}
+            try:
+                _, o = weer_omschrijving(d["weather_code"][0])
+                weer = {"code": int(d["weather_code"][0] or 0), "omschr": o, "min": round(d["temperature_2m_min"][0]),
+                        "max": round(d["temperature_2m_max"][0]),
+                        "regen": (d.get("precipitation_probability_max") or [None])[0]}
+            except Exception:
+                weer = None
+        return {"toon": True, "datum": datum_lang(nu), "weer": weer, "plaats": self.inst.get("woonplaats", ""),
+                "waarschuwingen": self.waarschuwingen(), "koppen": self.lijst_json(koppen + regio)}
+
+    def api_ochtendgezien(self, q, b):
+        self.inst["ochtend_datum"] = datetime.now().date().isoformat()
+        bewaar_instellingen(self.inst)
+        return {"ok": True}
+
+    # ---- Delen per e-mail
+    def api_mail(self, q, b):
+        it = self._artikel_of_fout(b.get("id", ""))
+        onderwerp = it["titel"]
+        tekst = (f"Hallo,\n\nDit bericht wilde ik met je delen:\n\n{it['titel']}\n\n"
+                 f"{kort(it.get('tekst', ''), 600)}\n\n" + (f"Lees verder: {it['link']}\n\n" if it.get("link") else "")
+                 + "Groetjes")
+        adres = "mailto:" + urllib.parse.quote(str(b.get("aan", "")).strip()) + "?" + urllib.parse.urlencode(
+            {"subject": onderwerp, "body": tekst}, quote_via=urllib.parse.quote)
+        try:
+            open_extern(adres)
+            return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "fout": str(e)}
+
+    # ---- Meldingen
+    def controleer_meldingen(self):
+        if not self.inst.get("meldingen", True):
+            return
+        nieuw_lijst = self.archief.recent(6, 300)
+        if not self.basis_gezet:
+            self.gemeld.update(it["id"] for it in nieuw_lijst)
+            self.gemeld.update("w:" + w["sleutel"] for w in self.waarschuwingen(vers=True))
+            self.basis_gezet = True
+            return
+        nu = time.time()
+        self.meld_tijden = [t for t in self.meld_tijden if nu - t < 3600]
+
+        def meld(titel, tekst):
+            if len(self.meld_tijden) < 4 and toon_windows_melding(titel, tekst):
+                self.meld_tijden.append(nu)
+
+        for w in self.waarschuwingen(vers=True):
+            k = "w:" + w["sleutel"]
+            if k not in self.gemeld:
+                self.gemeld.add(k)
+                if w["niveau"] in ("oranje", "rood") or self.inst.get("lat") is not None:
+                    meld("Weerwaarschuwing", w["tekst"])
+        plaats = self._plaats()
+        themas = self.aanbeveler.themas(self.inst)
+        for it in nieuw_lijst:
+            if it["id"] in self.gemeld:
+                continue
+            self.gemeld.add(it["id"])
+            lokaal = plaats and (plaats[1].search(it["titel"]) or plaats[1].search((it.get("tekst") or "")[:600]))
+            score, _ = self.aanbeveler.score(it, themas, None)
+            if lokaal:
+                meld(f"Nieuws over {plaats[0]}", it["titel"])
+            elif score >= 9:
+                meld("Nieuws voor u", it["titel"])
+
+    def api_testmelding(self, q, b):
+        return {"ok": toon_windows_melding(APP_NAAM, "Zo ziet een melding eruit.")}
+
+    # ---- Alles terugzetten
+    def api_reset(self, q, b):
+        houden = {k: self.inst.get(k) for k in ("woonplaats", "provincie", "lat", "lon", "interesses", "eigen_woorden")}
+        nieuw = json.loads(json.dumps(STANDAARD_INSTELLINGEN))
+        nieuw.update(houden)
+        nieuw["eerste_start"] = False
+        self.inst = nieuw
+        bewaar_instellingen(nieuw)
+        self._wek.set()
+        return self.api_start(q, b)
+
+    # ---- Bronvermelding openen (alleen vaste adressen)
+    def api_volledig(self, q, b):
+        """Volledig scherm aan of uit (F11). Werkt in het eigen venster (pywebview)."""
+        w = VENSTER.get("w")
+        if w is None:
+            return {"ok": False}
+        try:
+            w.toggle_fullscreen()
+            VENSTER["vol"] = not VENSTER.get("vol", False)
+            return {"ok": True, "aan": VENSTER["vol"]}
+        except Exception as fout:
+            LOG.warning("Volledig scherm lukte niet: %s", fout)
+            return {"ok": False}
+
+    def api_afsluiten(self, q, b):
+        """Sluit het programma netjes af (na de vraag 'Weet u het zeker?' in het scherm)."""
+        w, proces = VENSTER.get("w"), VENSTER.get("proces")
+        LOG.info("Afsluiten via de knop")
+
+        def later():
+            time.sleep(0.4)
+            try:
+                if w is not None:
+                    VENSTER["mag_dicht"] = True
+                    w.confirm_close = False      # niet nog een keer vragen
+                    w.destroy()
+                    return
+                if proces is not None:
+                    proces.terminate()
+                    return
+            except Exception:
+                LOG.exception("Afsluiten lukte niet netjes")
+            os._exit(0)
+        threading.Thread(target=later, daemon=True).start()
+        return {"ok": True, "eigen_venster": w is not None or proces is not None}
+
+    def api_open(self, q, b):
+        toegestaan = {"https://www.buienradar.nl", "https://www.rainviewer.com"}
+        url = str(b.get("url", ""))
+        if url not in toegestaan:
+            return {"ok": False}
+        try:
+            open_extern(url)
+            return {"ok": True}
+        except Exception:
+            return {"ok": False}
+
+    # ---- Updates
+    def api_update(self, q, b):
+        if not UPDATE_URL and not UPDATE_GITHUB:
+            return {"ingesteld": False, "versie": VERSIE}
+        try:
+            if UPDATE_GITHUB:
+                info = _github_release(UPDATE_GITHUB)
+            else:
+                data, _ = haal_op(UPDATE_URL, timeout=10)
+                info = json.loads(data.decode("utf-8"))
+        except Exception:
+            return {"ingesteld": True, "versie": VERSIE, "fout": True}
+        nieuwer = versie_tuple(info.get("versie")) > versie_tuple(VERSIE)
+        if nieuwer:
+            self.update_info = info
+        return {"ingesteld": True, "versie": VERSIE, "nieuw": nieuwer, "nieuwe_versie": info.get("versie", ""),
+                "notities": str(info.get("notities", ""))[:500]}
+
+    def api_bijwerken(self, q, b):
+        info = self.update_info
+        if info and not info.get("url") and str(info.get("pagina", "")).startswith("https://github.com/"):
+            open_extern(info["pagina"])          # geen installatiebestand: open de downloadpagina
+            return {"ok": True, "pagina": True}
+        if not info or not str(info.get("url", "")).startswith("https://"):
+            return {"ok": False, "fout": "Geen update beschikbaar"}
+        data, _ = haal_op(info["url"], timeout=120, max_bytes=300_000_000)
+        pad = os.path.join(tempfile.gettempdir(), "NieuwsVoorIedereen-update.exe")
+        with open(pad, "wb") as fh:
+            fh.write(data)
+        subprocess.Popen([pad, "/SILENT", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        threading.Timer(2.0, lambda: os._exit(0)).start()
+        return {"ok": True}
+

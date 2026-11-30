@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nieuws voor Iedereen</title>
+<link rel="icon" type="image/svg+xml" href="__FAVICON__">
+<style>
+:root{
+  --dauw:#EDF1EE; --wit:#FFFFFF; --inkt:#17212F; --grijs:#4A5463; --lijn:#CBD5D0;
+  --polder:#1D4A87; --polder2:#153A6C; --polderlicht:#DFE8F4; --sein:#FFC917; --seininkt:#17212F;
+  --opaccent:#FFFFFF; --groen:#1D6A38; --rood:#A3261C;
+  --balk:#1D4A87; --balktekst:#FFFFFF; --pil:#FFFFFF; --piltekst:#17212F; --pilrand:#CBD5D0;
+  --onder:#FFFFFF; --ondertekst:#17212F; --lade:#1D4A87;
+  --kop:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;
+  --lees:"Sitka Text","Georgia","Cambria",serif;
+  --fs:21px;
+}
+body.donker{
+  --dauw:#17181B; --wit:#232428; --inkt:#F2F3F5; --grijs:#B4B9C2; --lijn:#383A40;
+  --polder:#FFC917; --polder2:#E8B400; --polderlicht:#3A3424; --opaccent:#17212F; --groen:#7BD88F; --rood:#FF8A80;
+  --balk:#0F1012; --pil:#2C2E33; --piltekst:#FFFFFF; --pilrand:#2C2E33; --onder:#0F1012; --ondertekst:#E9EAEC; --lade:#0F1012;
+}
+body.contrast{
+  --dauw:#000; --wit:#000; --inkt:#FFF; --grijs:#EAEAEA; --lijn:#FFF; --polder:#FFE500; --polder2:#FFE500;
+  --polderlicht:#262626; --sein:#FFE500; --opaccent:#000; --groen:#8CFFA8; --rood:#FFA79B;
+  --balk:#000; --pil:#000; --piltekst:#FFE500; --pilrand:#FFE500; --onder:#000; --ondertekst:#FFF; --lade:#000;
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;height:100vh;overflow:hidden;background:var(--dauw);color:var(--inkt);font-family:var(--kop);line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--sein);outline-offset:3px;border-radius:.4rem}
+.ic{width:1.35em;height:1.35em;flex:none;vertical-align:-.3em}
+.wic{width:2.4em;height:2.4em;flex:none}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100vh}
+#bovenkant{min-width:0}
+main,#topbalk,#pilrij,#onderbalk{min-width:0}
+
+/* ---------- Bovenbalk ---------- */
+#topbalk{display:flex;align-items:center;gap:.5rem;padding:.55rem 1.2rem;background:var(--balk);color:var(--balktekst)}
+body.contrast #topbalk{border-bottom:2px solid #fff}
+.balkknop{display:inline-flex;align-items:center;gap:.5rem;background:transparent;border:0;color:inherit;padding:.45rem .75rem;border-radius:.75rem;min-height:2.9rem;cursor:pointer;font-weight:600;font-size:1rem}
+.balkknop:hover{background:rgba(255,255,255,.12)}
+.balkknop .ic{width:1.6rem;height:1.6rem}
+.merk{display:flex;align-items:center;gap:.65rem;font-weight:700;font-size:1.15rem;background:none;border:0;color:inherit;cursor:pointer;padding:.2rem .4rem;margin-right:auto}
+.logoicoon{width:2.7rem;height:2.7rem;flex:none;display:block}
+.merktekst{display:flex;flex-direction:column;align-items:flex-start;line-height:1.02}
+.merktekst b{font-size:1.3rem;font-weight:700;letter-spacing:-.01em}
+.merktekst span{font-size:.86rem;font-weight:400;opacity:.85}
+.topklok{font-variant-numeric:tabular-nums;font-weight:600;font-size:1.25rem;padding:0 .6rem}
+.weerchip{display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.12);border:0;color:inherit;border-radius:2rem;padding:.25rem .9rem .25rem .45rem;min-height:2.7rem;cursor:pointer;font-weight:600;font-size:1rem}
+.weerchip .wic{width:2.1rem;height:2.1rem}
+.weerchip:hover{background:rgba(255,255,255,.2)}
+
+/* ---------- Onderwerpen ---------- */
+#pilrij{display:flex;align-items:center;gap:.4rem;padding:.65rem 1rem;background:var(--dauw);border-bottom:1px solid var(--lijn)}
+#pillen{display:flex;gap:.55rem;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;flex:1;padding:.15rem}
+#pillen::-webkit-scrollbar{display:none}
+.pil{flex:none;border-radius:999px;padding:.45rem 1.15rem;background:var(--pil);color:var(--piltekst);border:2px solid var(--pilrand);font-weight:700;font-size:1rem;cursor:pointer;min-height:2.75rem;white-space:nowrap}
+.pil:hover{border-color:var(--sein)}
+.pil[aria-current="page"]{background:var(--sein);color:#17212F;border-color:var(--sein)}
+.pilpijl{flex:none;width:2.6rem;height:2.6rem;border-radius:50%;border:2px solid var(--pilrand);background:var(--pil);color:var(--piltekst);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pilpijl[hidden]{display:none}
+
+/* ---------- Onderbalk ---------- */
+#onderbalk{display:flex;justify-content:center;gap:.4rem;background:var(--onder);border-top:1px solid var(--lijn);padding:.35rem 1rem .45rem}
+body.contrast #onderbalk{border-top:2px solid #fff}
+.tab{display:flex;flex-direction:column;align-items:center;gap:.1rem;min-width:7.5rem;padding:.3rem .8rem;background:transparent;border:0;color:var(--ondertekst);cursor:pointer;font-size:.85rem;font-weight:600;border-radius:.8rem}
+.tab .tabic{display:flex;align-items:center;justify-content:center;width:3.6rem;height:2.1rem;border-radius:1.05rem}
+.tab .ic{width:1.6rem;height:1.6rem}
+.tab:hover .tabic{background:var(--polderlicht)}
+.tab[aria-current="page"] .tabic{background:var(--sein);color:#17212F}
+.tab .logoicoon{width:2.1rem;height:2.1rem}
+.tab[aria-current="page"] .tabic:has(.logoicoon){background:transparent}
+.tab[aria-current="page"] .tabic:has(.logoicoon) .logoicoon{outline:3px solid var(--sein);outline-offset:3px;border-radius:.55rem}
+
+/* ---------- Menu-lade ---------- */
+#ladescherm{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40}
+#ladescherm[hidden]{display:none}
+#lade{position:fixed;top:0;bottom:0;left:0;width:21rem;max-width:90vw;background:var(--lade);color:#fff;z-index:41;overflow-y:auto;overscroll-behavior:contain;padding:1rem .9rem;transform:translateX(-105%);transition:transform .2s ease-out;display:flex;flex-direction:column}
+#lade.open{transform:none}
+body.contrast #lade{border-right:3px solid #fff}
+@media (prefers-reduced-motion:reduce){#lade{transition:none}}
+.ladekop{display:flex;align-items:flex-start;justify-content:space-between;padding:0 .4rem 1rem}
+.groet{font-size:1.1rem}
+.klok{font-size:3.2rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;margin-top:.15rem}
+.datum{font-size:.92rem;opacity:.9;margin-top:.35rem}
+#lade h2{font-size:.8rem;font-weight:400;opacity:.78;margin:1.1rem .7rem .3rem}
+.navknop{display:flex;align-items:center;gap:.75rem;width:100%;text-align:left;background:transparent;color:#fff;border:0;border-radius:.65rem;padding:.55rem .7rem;font-size:1rem;cursor:pointer;min-height:2.8rem}
+.navknop:hover{background:rgba(255,255,255,.13)}
+.navknop[aria-current="page"]{background:var(--sein);color:var(--seininkt);font-weight:600}
+.navknop .ic{width:1.3rem;height:1.3rem}
+.blok{width:.8rem;height:.8rem;border-radius:.18rem;background:var(--c);flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.75);margin:0 .25rem}
+.aantal{margin-left:auto;background:rgba(255,255,255,.22);border-radius:1rem;padding:0 .55rem;font-size:.82rem}
+.ladeweergave{display:flex;gap:.45rem;padding:1rem .3rem .6rem;margin-top:auto}
+.ladeweergave button{flex:1 1 auto;min-height:2.9rem;background:transparent;border:2px solid rgba(255,255,255,.6);color:#fff;border-radius:.65rem;font-weight:600;cursor:pointer;font-size:.95rem;padding:0 .5rem;display:inline-flex;align-items:center;justify-content:center;gap:.35rem}
+.ladeweergave button:hover{background:rgba(255,255,255,.14)}
+.ladeweergave button[aria-pressed="true"]{background:#fff;color:#17212F}
+
+/* ---------- Hoofdvlak ---------- */
+main{overflow-y:auto;position:relative;overscroll-behavior:contain}
+#kopbalk{position:sticky;top:0;z-index:5;background:var(--dauw);border-bottom:2px solid var(--lijn)}
+#kopbalk[hidden]{display:none}
+.kopbinnen{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1rem;padding:.9rem 2rem .8rem;max-width:80rem;margin:0 auto}
+.kopruimte{flex:1 1 16rem;min-width:0}
+#titel{font-size:1.85rem;margin:0;font-weight:700;line-height:1.15}
+#sub{margin:.15rem 0 0;color:var(--grijs);font-size:.85rem}
+#sub:empty{display:none}
+#acties{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+#inhoud{padding:1.5rem 2rem 4rem;max-width:80rem;margin:0 auto}
+.knop{font-size:.95rem;min-height:2.9rem;padding:.45rem 1.05rem;border-radius:.7rem;border:2px solid var(--polder);background:var(--wit);color:var(--polder);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap}
+.knop:hover{background:var(--polderlicht)}
+.knop.hoofd{background:var(--polder);color:var(--opaccent)}
+.knop.hoofd:hover{background:var(--polder2)}
+.knop.klein{min-height:2.3rem;font-size:.82rem;padding:.25rem .8rem}
+.knop .ic{width:1.25rem;height:1.25rem}
+
+/* ---------- Voorpagina ---------- */
+.groetregel{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.groetregel h1{font-size:1.6rem;margin:0;font-weight:700}
+.groetregel p{margin:.1rem 0 0;color:var(--grijs);font-size:.92rem}
+.uitslagen{display:flex;align-items:stretch;background:var(--wit);border:1px solid var(--lijn);border-radius:1rem;overflow:hidden;margin-bottom:1.2rem}
+.uitslagen[hidden]{display:none}
+.uitlabel{writing-mode:vertical-rl;transform:rotate(180deg);background:var(--sein);color:#17212F;font-weight:800;font-size:.8rem;padding:.6rem .3rem;text-align:center;letter-spacing:.02em}
+.uitlabel.live{background:#D93025;color:#fff}
+.uitstrip{display:flex;gap:.6rem;overflow-x:auto;padding:.6rem;scrollbar-width:thin;flex:1}
+.wedstrijd{flex:none;display:grid;grid-template-columns:auto 1fr auto;column-gap:.55rem;row-gap:.15rem;align-items:center;background:var(--dauw);border-radius:.75rem;padding:.45rem .8rem;min-width:13.5rem}
+.wedstrijd .status{grid-column:1 / -1;font-size:.75rem;color:var(--grijs);font-weight:600;display:flex;justify-content:space-between;gap:.6rem}
+.wedstrijd .status b{color:#D93025}
+body.donker .wedstrijd .status b,body.contrast .wedstrijd .status b{color:#FF6B5E}
+.wedstrijd img{width:1.5rem;height:1.5rem;object-fit:contain}
+.wedstrijd .ploeg{font-weight:600;font-size:.95rem;white-space:nowrap}
+.wedstrijd .score{font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums;text-align:right;min-width:1.2rem}
+
+.carrousel{position:relative;border-radius:1.2rem;overflow:hidden;aspect-ratio:16/8;max-height:36rem;background:#111;margin-bottom:.4rem}
+.dia{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;cursor:pointer}
+.dia.actief{opacity:1;visibility:visible;z-index:1}
+@media (prefers-reduced-motion:reduce){.dia{transition:none}}
+.dia img{width:100%;height:100%;object-fit:cover;display:block}
+.verloop{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.88) 0%,rgba(0,0,0,.45) 38%,rgba(0,0,0,0) 65%)}
+.diatekst{position:absolute;left:0;right:0;bottom:0;padding:1.6rem 5rem 3.2rem 2rem;color:#fff}
+.diatekst h2{font-size:2.25rem;line-height:1.1;margin:.55rem 0 0;font-weight:700;max-width:52rem;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.diatekst .tijd{color:rgba(255,255,255,.85)}
+.pijl{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:3.4rem;height:3.4rem;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.5);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pijl:hover{background:rgba(0,0,0,.75)}
+.pijl .ic{width:1.7rem;height:1.7rem}
+.pijl.links{left:1rem}.pijl.rechts{right:1rem}
+.stippen{position:absolute;bottom:1rem;left:0;right:0;display:flex;justify-content:center;gap:.3rem;z-index:3}
+.stip{width:1.6rem;height:1.6rem;border:0;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.stip::before{content:"";width:.7rem;height:.7rem;border-radius:.35rem;background:rgba(255,255,255,.55);transition:width .2s}
+.stip.actief::before{background:#fff;width:1.4rem}
+
+.homerij{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:1.4rem;margin-top:1.4rem}
+.vak{background:var(--wit);border:1px solid var(--lijn);border-radius:1.1rem;padding:1.2rem 1.4rem}
+.vakkop{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.2rem}
+.vakkop h2{margin:0;font-size:1.4rem;font-weight:700}
+.linkknop{background:none;border:0;color:var(--polder);font-weight:700;cursor:pointer;font-size:.95rem;display:inline-flex;align-items:center;gap:.2rem;padding:.3rem .2rem}
+body.contrast .linkknop{color:var(--sein)}
+.vaksub{color:var(--grijs);font-size:.88rem;margin:0 0 1rem}
+.tijdlijn{list-style:none;margin:0;padding:0}
+.tijdlijn li{position:relative;padding:0 0 1.1rem 1.7rem;margin-left:.45rem;border-left:2px solid var(--lijn);cursor:pointer}
+.tijdlijn li:last-child{padding-bottom:.2rem}
+.tijdlijn li::before{content:"";position:absolute;left:-.52rem;top:.3rem;width:.8rem;height:.8rem;border-radius:50%;background:var(--wit);border:2px solid var(--grijs)}
+.tijdlijn li.nieuw::before{background:var(--sein);border-color:var(--sein)}
+.tijdlijn li:hover .tl-titel{text-decoration:underline}
+.tl-boven{display:flex;align-items:center;gap:.6rem;font-size:.85rem;color:var(--grijs);font-weight:600}
+.nieuwtag{background:var(--sein);color:#17212F;border-radius:.35rem;padding:0 .45rem;font-size:.75rem;font-weight:800}
+.tl-titel{font-weight:700;font-size:1.08rem;line-height:1.3;margin-top:.15rem}
+.tijdlijn li.gelezen .tl-titel{color:var(--grijs);font-weight:500}
+.weermini{cursor:pointer}
+.weermini .nu{display:flex;align-items:center;gap:.8rem}
+.weermini .wic{width:4.6rem;height:4.6rem}
+.weermini .temp{font-size:3rem;font-weight:700;line-height:1}
+.miniuren{display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem;margin-top:.9rem;text-align:center;font-size:.85rem}
+.miniuren .wic{width:2.4rem;height:2.4rem;display:block;margin:0 auto}
+.miniuren b{font-size:1rem}
+.zijkolom{display:flex;flex-direction:column;gap:1.4rem}
+.sectie{margin-top:2rem}
+.tegelrij{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));gap:1rem}
+.minikaart{background:var(--wit);border:1px solid var(--lijn);border-radius:1rem;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.minikaart:hover{border-color:var(--polder)}
+.minikaart .mfoto{aspect-ratio:16/9;background:var(--polderlicht);position:relative}
+.minikaart .mfoto img{width:100%;height:100%;object-fit:cover;display:block}
+.minikaart .mtekst{padding:.8rem 1rem 1rem;display:flex;flex-direction:column;gap:.35rem}
+.minikaart h3{margin:0;font-size:1.08rem;line-height:1.28;font-weight:700}
+.minikaart.gelezen h3{color:var(--grijs);font-weight:500}
+
+/* ---------- Berichtenlijst ---------- */
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);background:var(--wit);border:1px solid var(--lijn);border-radius:1.2rem;overflow:hidden;cursor:pointer;margin-bottom:1.5rem}
+.top:hover{border-color:var(--polder)}
+.topfoto{min-height:21rem;background:var(--polderlicht);position:relative}
+.topfoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.toptekst{padding:1.7rem 1.9rem;display:flex;flex-direction:column;gap:.75rem;justify-content:center}
+.top h2{font-size:1.95rem;line-height:1.13;margin:0;font-weight:700}
+.top p{font-family:var(--lees);font-size:1.02rem;color:var(--grijs);margin:0;line-height:1.62}
+.lijst{display:grid;gap:1rem}
+.kaart{display:grid;grid-template-columns:12.5rem minmax(0,1fr);gap:1.25rem;background:var(--wit);border:1px solid var(--lijn);border-radius:1rem;padding:1rem;cursor:pointer;align-items:start}
+.kaart:hover{border-color:var(--polder)}
+.kaartfoto{aspect-ratio:16/10;border-radius:.65rem;overflow:hidden;background:var(--polderlicht);position:relative}
+.kaartfoto img{width:100%;height:100%;object-fit:cover;display:block}
+.bronnaam{display:none}
+.geenfoto .bronnaam{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--polder);font-weight:700;font-size:.9rem;text-align:center;padding:.5rem}
+.kaart h3{font-size:1.22rem;line-height:1.25;margin:.45rem 0 .35rem;font-weight:700}
+.kaart p{margin:0;color:var(--grijs);font-size:.95rem;font-family:var(--lees);line-height:1.55}
+.kaart.gelezen h3{color:var(--grijs);font-weight:500}
+.meta{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.chip{display:inline-block;background:var(--c,#1D4A87);color:#fff;border-radius:.4rem;padding:.06rem .55rem;font-size:.78rem;font-weight:700}
+body.contrast .chip{background:var(--sein);color:#000}
+.tijd{color:var(--grijs);font-size:.85rem}
+.voet{display:flex;gap:.9rem;align-items:center;flex-wrap:wrap;margin-top:.55rem;font-size:.85rem}
+.voet:empty{display:none}
+.voet .ic{width:1.1rem;height:1.1rem}
+.reden{color:var(--rood);font-weight:700;display:inline-flex;align-items:center;gap:.3rem}
+.tag{color:var(--groen);font-weight:700;display:inline-flex;align-items:center;gap:.25rem}
+.voet .knop{margin-left:auto}
+.banner{display:flex;gap:1.2rem;align-items:center;background:var(--wit);border:2px solid var(--sein);border-radius:1rem;padding:1rem 1.3rem;margin-bottom:1.4rem}
+.banner p{margin:0;flex:1}
+.leeg{background:var(--wit);border:2px dashed var(--lijn);border-radius:1rem;padding:2rem;font-size:1.05rem;max-width:46rem}
+.leeg h2{margin:0 0 .5rem;font-size:1.35rem}
+.leeg p{margin:0 0 1rem;color:var(--grijs)}
+.laden{color:var(--grijs);font-size:1.1rem;padding:2rem 0}
+
+/* ---------- Artikel ---------- */
+.artikel{max-width:44rem;margin:0 auto}
+.artikel .meta{color:var(--grijs);font-size:.9rem}
+.arttitel{font-size:2.35rem;line-height:1.1;margin:.7rem 0 1.2rem;font-weight:700}
+.artfoto{margin:0 0 1.5rem;border-radius:1rem;overflow:hidden;background:var(--polderlicht)}
+.artfoto img{width:100%;display:block}
+.arttekst{font-family:var(--lees);font-size:1.12rem;line-height:1.78}
+.arttekst p{margin:0 0 1.05em}
+.nog{color:var(--grijs);font-style:italic}
+.blok2{margin-top:2.4rem;padding-top:1.4rem;border-top:2px solid var(--lijn)}
+.blok2 h2{font-size:1.3rem;margin:0 0 .9rem;font-weight:700}
+.rij{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}
+.leesook .kaart{grid-template-columns:8.5rem minmax(0,1fr)}
+.leesook .kaart h3{font-size:1.05rem}
+.vorvolg{display:flex;justify-content:space-between;gap:1rem;margin-top:2.4rem}
+@media (prefers-reduced-motion:no-preference){.verschijn{animation:verschijn .2s ease-out}}
+@keyframes verschijn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- Weer ---------- */
+.weernu{display:grid;grid-template-columns:auto auto 1fr;gap:1.4rem 2rem;align-items:center;background:linear-gradient(135deg,#2B67B8,#1D4A87);color:#fff;border-radius:1.3rem;padding:1.6rem 2.2rem}
+body.donker .weernu{background:linear-gradient(135deg,#2A3B55,#1C2535)}
+body.contrast .weernu{background:#000;border:3px solid #fff}
+.weernu .wic{width:8rem;height:8rem}
+.weertemp{font-size:5.6rem;font-weight:700;line-height:1}
+.weeromschr{font-size:1.55rem;font-weight:700;margin:0 0 .5rem}
+.weerdetails{display:grid;grid-template-columns:repeat(2,minmax(0,auto));gap:.45rem 1.6rem;justify-content:start}
+.weerdetails span{display:inline-flex;align-items:center;gap:.45rem}
+.weerdetails .ic{width:1.35rem;height:1.35rem;opacity:.9}
+h2.tussen{font-size:1.35rem;margin:2rem 0 .7rem;font-weight:700}
+.urenrij{position:relative}
+.uren{display:flex;gap:.5rem;overflow-x:auto;padding:.2rem .1rem .8rem;scroll-behavior:smooth}
+.uur{flex:none;width:5.6rem;background:var(--wit);border:1px solid var(--lijn);border-radius:1rem;padding:.7rem .3rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.2rem}
+.uur.eerste{border:2px solid var(--polder)}
+.uur .u{font-weight:700;font-size:.95rem}
+.uur .wic{width:3.2rem;height:3.2rem}
+.uur .t{font-size:1.3rem;font-weight:700}
+.uur .r{font-size:.8rem;color:#2F7BEA;font-weight:700;min-height:1.2em;display:inline-flex;align-items:center;gap:.1rem}
+body.donker .uur .r,body.contrast .uur .r{color:#7FB5FF}
+.uur .r .ic{width:.95rem;height:.95rem}
+.dagscheiding{flex:none;display:flex;align-items:center;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:.8rem;color:var(--grijs);padding:0 .1rem;border-right:2px dashed var(--lijn)}
+.weerdagen{display:grid;gap:.6rem}
+.weerdag{display:grid;grid-template-columns:11rem 3.6rem 1fr auto auto;gap:1rem;align-items:center;background:var(--wit);border:1px solid var(--lijn);border-radius:1rem;padding:.6rem 1.2rem}
+.weerdag .naam b{display:block}
+.weerdag .naam span{font-size:.85rem;color:var(--grijs)}
+.weerdag .wic{width:3.4rem;height:3.4rem}
+.weerdag .tmp{font-weight:700;font-size:1.15rem;white-space:nowrap}
+.weerdag .tmp span{color:var(--grijs);font-weight:500}
+.weerdag .rg{color:#2F7BEA;min-width:6rem;text-align:right;font-weight:700;display:inline-flex;align-items:center;justify-content:flex-end;gap:.25rem}
+body.donker .weerdag .rg,body.contrast .weerdag .rg{color:#7FB5FF}
+
+/* ---------- Zoeken ---------- */
+.zoekbalk{display:flex;gap:.7rem;max-width:52rem}
+.zoekbalk input{flex:1;font-size:1.25rem;padding:.7rem 1rem;border:3px solid var(--polder);border-radius:.8rem;background:var(--wit);min-width:0}
+.snel{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0 1.6rem}
+.dagen{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.7rem}
+.dagknop{text-align:left;background:var(--wit);border:1px solid var(--lijn);border-radius:.9rem;padding:.8rem 1rem;cursor:pointer}
+.dagknop:hover{border-color:var(--polder)}
+.dagknop b{display:block;font-size:1.05rem}
+.dagknop span{color:var(--grijs);font-size:.88rem}
+.uitleg{color:var(--grijs);font-size:.9rem;max-width:46rem;margin-top:1.6rem}
+
+/* ---------- Instellingen, interesses, welkom ---------- */
+.paneel{background:var(--wit);border:1px solid var(--lijn);border-radius:1.1rem;padding:1.4rem 1.6rem;margin-bottom:1.2rem;max-width:56rem}
+.paneel h2{margin:0 0 .3rem;font-size:1.35rem;font-weight:700}
+.paneel > p{margin:0 0 1rem;color:var(--grijs);font-size:.92rem}
+.veld{font-size:1.1rem;padding:.6rem .9rem;border:2px solid var(--polder);border-radius:.7rem;background:var(--wit);min-width:0}
+select.veld{max-width:100%}
+.schakels{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.6rem}
+.schakel{display:flex;align-items:center;gap:.7rem;text-align:left;background:var(--wit);border:2px solid var(--lijn);border-radius:.8rem;padding:.65rem .9rem;cursor:pointer;min-height:3.1rem;font-size:1rem}
+.schakel::before{content:"";width:1.35rem;height:1.35rem;border-radius:.35rem;border:2px solid var(--grijs);flex:none}
+.schakel[aria-pressed="true"]{border-color:var(--polder);background:var(--polderlicht);font-weight:600}
+.schakel[aria-pressed="true"]::before{content:"✓";background:var(--polder);border-color:var(--polder);color:var(--opaccent);display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:800}
+.keuzes{display:inline-flex;border:2px solid var(--polder);border-radius:.8rem;overflow:hidden;flex-wrap:wrap}
+.keuzes button{border:0;background:var(--wit);padding:.6rem 1.1rem;cursor:pointer;min-height:2.9rem;font-size:.98rem}
+.keuzes button + button{border-left:2px solid var(--polder)}
+.keuzes button[aria-pressed="true"]{background:var(--polder);color:var(--opaccent);font-weight:700}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.8rem}
+.tegel{display:flex;align-items:center;gap:.9rem;text-align:left;background:var(--wit);border:2px solid var(--lijn);border-radius:1rem;padding:.9rem 1rem;cursor:pointer;min-height:5rem;position:relative;font-weight:700;font-size:1.02rem}
+.tegel .rond{width:3.1rem;height:3.1rem;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.tegel .rond .ic{width:1.7rem;height:1.7rem}
+.tegel[aria-pressed="true"]{border:3px solid var(--polder);background:var(--polderlicht)}
+.tegel[aria-pressed="true"]::after{content:"✓";position:absolute;top:.45rem;right:.55rem;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--polder);color:var(--opaccent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem}
+.resultaten{display:grid;gap:.5rem;margin-top:.8rem}
+.melding{margin:.6rem 0 0;font-size:.95rem}
+.melding.goed{color:var(--groen);font-weight:700}
+.stap{display:flex;gap:1rem;align-items:baseline}
+.stap > div{min-width:0;flex:1}
+.stapnr{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;background:var(--sein);color:var(--seininkt);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem}
+.welkomtitel{font-size:2.6rem;margin:.2rem 0 .4rem;font-weight:700;line-height:1.1}
+.onderaan{display:flex;gap:.8rem;margin-top:1.4rem;max-width:56rem;justify-content:flex-end}
+.hulp li{margin-bottom:.8rem;max-width:44rem}
+
+/* ---------- Zwevend ---------- */
+#spraakbalk{position:fixed;left:50%;bottom:6.2rem;transform:translateX(-50%);background:var(--sein);color:var(--seininkt);border-radius:1rem;padding:.6rem .7rem .6rem 1.1rem;display:flex;gap:1rem;align-items:center;font-weight:700;z-index:20;border:2px solid var(--seininkt)}
+#spraakbalk[hidden]{display:none}
+#spraakbalk .knop{border-color:var(--seininkt);color:var(--seininkt);background:#fff}
+#toast{position:fixed;left:50%;bottom:7rem;transform:translateX(-50%);background:var(--inkt);color:var(--dauw);padding:.85rem 1.4rem;border-radius:.9rem;font-size:1.02rem;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.zichtbaar{opacity:1}
+#naarboven{position:fixed;right:1.6rem;bottom:6.4rem;z-index:15}
+#naarboven[hidden]{display:none}
+
+@media (max-width:1150px){
+  .top,.homerij{grid-template-columns:1fr}
+  .kaart{grid-template-columns:9rem minmax(0,1fr)}
+  .topklok{display:none}
+  .tab{min-width:5.5rem}
+  .weerdag{grid-template-columns:8rem 3rem 1fr auto}
+  .weerdag .rg{display:none}
+}
+@media (min-width:1900px){.lijst.breed{grid-template-columns:1fr 1fr}}
+__EXTRA_CSS__
+__BEWEGING_CSS__
+__WELKOM_CSS__
+__MEDIA_CSS__
+__SPELLEN_CSS__
+</style>
+</head>
+<body class="__BODYKLASSE__">
+<div id="laadlijn" aria-hidden="true"><i></i></div>
+<div id="app">
+  <div id="bovenkant">
+  <header id="topbalk">
+    <button class="balkknop" id="menuknop" type="button" aria-label="Menu openen">__IC_menu__<span>Menu</span></button>
+    <button class="merk" type="button" data-ga="home" aria-label="Nieuws voor Iedereen, naar de voorpagina">__LOGO__<span class="merktekst"><b>Nieuws</b><span>voor Iedereen</span></span></button>
+    <span class="topklok" id="topklok"></span>
+    <button class="weerchip" id="weerknop" type="button"></button>
+    <button class="balkknop" type="button" data-ga="zoeken" title="Zoeken in oud nieuws">__IC_zoek__<span>Zoeken</span></button>
+    <button class="balkknop" type="button" data-ga="instellingen" title="Instellingen">__IC_instellingen__<span>Instellingen</span></button>
+  </header>
+  <div id="pilrij">
+    <button class="pilpijl" id="pilLinks" type="button" aria-label="Naar links" hidden>__IC_vorig__</button>
+    <nav id="pillen" aria-label="Onderwerpen"></nav>
+    <button class="pilpijl" id="pilRechts" type="button" aria-label="Naar rechts" hidden>__IC_verder__</button>
+  </div>
+  <div id="tickerbalk" hidden><span class="tk-label"><i aria-hidden="true"></i>Net binnen</span><button type="button" class="tk-titel" id="tktitel"></button><span class="tk-tijd" id="tktijd"></span></div>
+  <div id="offlinebalk" role="status" hidden></div>
+  </div>
+  <main id="hoofd">
+    <header id="kopbalk"><div class="kopbinnen"><div id="koplinks"></div><div class="kopruimte"><h1 id="titel"></h1><p id="sub"></p></div><div id="acties"></div></div></header>
+    <div id="inhoud"></div>
+  </main>
+  <nav id="onderbalk" aria-label="Snel naar"></nav>
+</div>
+<div id="opstart" aria-hidden="true"><div class="opstartbinnen">__LOGO__<b>Nieuws voor Iedereen</b><span>Het nieuws wordt klaargezet…</span><div class="opstartlaad"><i></i></div></div></div>
+<div id="ladescherm" hidden></div>
+<aside id="lade" aria-label="Menu" aria-hidden="true">
+  <div class="ladekop">
+    <div><div class="groet" id="groet"></div><div class="klok" id="klok"></div><div class="datum" id="datum"></div></div>
+    <button class="balkknop" id="ladedicht" type="button" aria-label="Menu sluiten">__IC_kruis__</button>
+  </div>
+  <div id="menu"></div>
+  <div class="ladeweergave" role="group" aria-label="Letters en weergave">
+    <button id="kleiner" type="button" title="Letters kleiner">A−</button>
+    <button id="groter" type="button" title="Letters groter">A+</button>
+    <button id="contrastknop" type="button" title="Gele letters op zwart">__IC_contrast__ Contrast</button>
+  </div>
+  <button class="navknop" type="button" id="volledigknop"></button>
+  <button class="navknop" type="button" data-ga="instellingen">__IC_instellingen__Instellingen</button>
+  <button class="navknop" type="button" data-ga="hulp">__IC_hulp__Hulp</button>
+  <button class="navknop afsluitknop" type="button" id="afsluitknop">__IC_aanuit__Afsluiten</button>
+</aside>
+<div id="spraakbalk" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<button class="knop hoofd" id="naarboven" type="button" hidden>__IC_boven__ Naar boven</button>
+
+<script>
+"use strict";
+__ICONEN__
+const TOKEN = "__TOKEN__";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAGEN = ["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"];
+const MAANDEN = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const S = {start:null, view:{soort:"leeg"}, lijsten:{}, vorige:null, spraak:null, versie:-1};
+["#topbalk", "#pilrij", "#lade", "#naarboven"].forEach(s => { const el = $(s); el.innerHTML = el.innerHTML.replace(/__IC_([a-z]+)__/g, (_, n) => ic(n)); });
+
+async function api(pad, data){
+  const opt = {headers:{"X-Token":TOKEN}};
+  if (data !== undefined){ opt.method = "POST"; opt.body = JSON.stringify(data); opt.headers["Content-Type"] = "application/json"; }
+  const telt = typeof laadStart === "function" && laadStart(pad);
+  try {
+    const r = await fetch(pad, opt);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.fout || ("Fout " + r.status));
+    return j;
+  } finally { if (telt) laadStop(); }
+}
+
+/* Fouten in het scherm komen in het logboek */
+let jsFouten = 0;
+window.addEventListener("error", e => { if (jsFouten++ < 20) api("/api/jsfout", {bericht: e.message, bron: e.filename, regel: e.lineno}).catch(() => {}); });
+window.addEventListener("unhandledrejection", e => { if (jsFouten++ < 20) api("/api/jsfout", {bericht: String((e.reason && e.reason.message) || e.reason), bron: "promise", regel: 0}).catch(() => {}); });
+
+/* ---------------- Hulpjes ---------------- */
+function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("zichtbaar"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("zichtbaar"), 3000); }
+function zetKop(titel, sub, acties){
+  $("#kopbalk").hidden = false; $("#kopbalk").classList.remove("sectie");
+  $("#titel").textContent = titel || ""; $("#sub").textContent = sub || "";
+  acties = (acties || []).slice();
+  if (document.body.classList.contains("eenvoudig") && !["home", "artikel", "welkom"].includes(S.view.soort))
+    acties.unshift({t:"Naar het begin", ic:"home", f:() => gaNaar("home"), hoofd:true, links:true});
+  const a = $("#acties"), l = $("#koplinks"); a.innerHTML = ""; l.innerHTML = "";
+  acties.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.className = "knop" + (x.hoofd ? " hoofd" : ""); b.innerHTML = (x.ic ? ic(x.ic) : "") + `<span>${esc(x.t)}</span>`; b.onclick = x.f; if (x.id) b.id = x.id; (x.links ? l : a).appendChild(b); });
+}
+const geenKop = () => { $("#kopbalk").hidden = true; };
+const inhoud = h => { $("#inhoud").innerHTML = h; animeerInhoud(); };
+const laden = (t, skelet) => inhoud(skelet
+  ? `<div class="skelet" aria-busy="true"><div class="sk sk-top"></div>${[1, 2, 3].map(() => `<div class="sk-kaart"><div class="sk sk-foto"></div><div class="sk-regels"><div class="sk sk-r1"></div><div class="sk sk-r2"></div><div class="sk sk-r3"></div></div></div>`).join("")}<p class="laden"><span class="laadstip"><i></i><i></i><i></i></span>${esc(t || "Even geduld…")}</p></div>`
+  : `<div class="laden"><span class="laadstip"><i></i><i></i><i></i></span>${esc(t || "Even geduld…")}</div>`);
+function fout(titel, tekst, opnieuw){
+  GELUID.speel("fout");
+  inhoud(`<div class="leeg"><h2>${esc(titel)}</h2><p>${esc(tekst)}</p>${opnieuw ? `<button class="knop hoofd" id="opnieuw" type="button">${ic("vernieuw")} Opnieuw proberen</button>` : ""}</div>`);
+  if (opnieuw) $("#opnieuw").onclick = opnieuw;
+}
+function leegMet(titel, tekst, knop){
+  return `<div class="leeg"><h2>${esc(titel)}</h2><p>${esc(tekst)}</p>${knop ? `<button class="knop hoofd" type="button" data-ga="${knop[1]}">${esc(knop[0])}</button>` : ""}</div>`;
+}
+function horizontaalWiel(el){
+  el.addEventListener("wheel", e => { if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)){ el.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
+}
+
+/* ---------------- Klok ---------------- */
+function klok(){
+  const n = new Date(), u = n.getHours(), mm = String(n.getMinutes()).padStart(2,"0");
+  const tijd = S.start && S.start.inst.klok12 ? `${u % 12 || 12}:${mm} ${u < 12 ? "AM" : "PM"}` : String(u).padStart(2,"0") + ":" + mm;
+  S.groet = u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond";
+  S.datum = `${DAGEN[n.getDay()]} ${n.getDate()} ${MAANDEN[n.getMonth()]}`;
+  $("#groet").textContent = S.groet; $("#klok").textContent = tijd; $("#topklok").textContent = tijd; $("#datum").textContent = S.datum;
+}
+
+/* ---------------- Instellingen toepassen ---------------- */
+function pasToe(){
+  const I = S.start.inst;
+  document.documentElement.style.setProperty("--fs", Math.round(I.tekstgrootte * 1.17) + "px");
+  zetThema(I, S.themaKlaar); S.themaKlaar = true;
+  document.body.classList.toggle("anim", animatiesAan());
+  document.body.classList.toggle("contrast", !!I.hoog_contrast);
+  document.body.classList.toggle("eenvoudig", !!I.eenvoudig);
+  pasStijlToe(I);
+  $("#contrastknop").setAttribute("aria-pressed", I.hoog_contrast ? "true" : "false");
+  zetWeerknop();
+  renderMenu();
+}
+/* Eigen stijl: kleur, letters, ruimte, knoppen, muisaanwijzer en voorpagina-onderdelen */
+function pasStijlToe(I){
+  const b = document.body.dataset;
+  b.accent = I.accent || "blauw"; b.font = I.lettertype || "standaard"; b.regel = I.regelafstand || "normaal"; b.spatie = I.letterafstand || "normaal";
+  document.body.classList.toggle("knopgroot", !!I.knoppen_groot);
+  document.body.classList.toggle("grootcursor", !!I.grote_cursor);
+  [["home_carrousel", "zonder-carrousel"], ["home_inhetkort", "zonder-inhetkort"], ["home_interesses", "zonder-interesses"], ["home_snel", "zonder-snel"]]
+    .forEach(([k, kl]) => document.body.classList.toggle(kl, I[k] === false));
+  if (typeof klok === "function") try { klok(); } catch(e){}
+}
+function zetWeerknop(){
+  const w = S.start.weer_kort;
+  $("#weerknop").innerHTML = w.code !== undefined ? `${weerIcoon(w.code, w.dag)}<span>${esc(w.tekst)}</span>` : `${ic("pin")}<span>${esc(w.tekst)}</span>`;
+}
+async function bewaarInst(delen){ S.start = await api("/api/instellingen", delen); pasToe(); return S.start; }
+
+function nieuwsItems(){ const s = S.start.menu.find(x => x.kop === "Nieuws"); return s ? s.items : []; }
+function renderMenu(){
+  let h = "";
+  for (const sec of S.start.menu){
+    h += `<h2>${esc(sec.kop)}</h2>`;
+    for (const it of sec.items){
+      const voor = it.kleur ? `<span class="blok" style="--c:${esc(it.kleur)}"></span>` : ic(it.icoon);
+      h += `<button class="navknop" type="button" data-ga="${esc(it.id)}">${voor}<span>${esc(it.naam)}</span>${it.aantal ? `<span class="aantal">${it.aantal}</span>` : ""}</button>`;
+    }
+  }
+  $("#menu").innerHTML = h;
+  // Onderwerpen-rij
+  const pillen = [{id:"home", naam:"Voorpagina"}, {id:"netbinnen", naam:"Net binnen"}, {id:"aanbevolen", naam:"Voor u"}]
+    .concat(nieuwsItems().map(x => ({id:x.id, naam:x.naam})));
+  if ((S.start.inst.rubrieken || []).includes("weer")) pillen.push({id:"weer", naam:"Weer"});
+  pillen.push({id:"voetbal", naam:"Voetbal live"}, {id:"kijken", naam:"Tv kijken"}, {id:"luisteren", naam:"Radio"}, ...(S.start.land.teletekst || S.start.land.teletekst_extern ? [{id:"teletekst", naam:"Teletekst"}] : []), {id:"puzzels", naam:"Spellen"}, ...(S.start.land.verkeer ? [{id:"verkeer", naam:"Verkeer"}] : []));
+  $("#pillen").innerHTML = pillen.map(p => `<button class="pil" type="button" data-ga="${esc(p.id)}">${esc(p.naam)}<span class="pilteller" data-teller="${esc(p.id)}" hidden></span></button>`).join("");
+  zetTellers(S.tellers);
+  // Onderbalk
+  const heeftRegio = nieuwsItems().some(x => x.id === "regio");
+  const tabs = [["home", ic("home"), "Voorpagina"],
+    [heeftRegio ? "regio" : "instellingen", ic("pin"), S.start.woonplaats || "Mijn regio"],
+    ["kijken", ic("tv"), "Tv kijken"], ["luisteren", ic("radio"), "Radio"], ["voetbal", ic("bal"), "Voetbal live"],
+    ...(S.start.land.teletekst || S.start.land.teletekst_extern ? [["teletekst", ic("teletekst"), "Teletekst"]] : []), ["puzzels", ic("puzzel"), "Spellen"]];
+  $("#onderbalk").innerHTML = tabs.map(t => `<button class="tab" type="button" data-ga="${t[0]}"><span class="tabic">${t[1]}</span><span>${esc(t[2])}</span></button>`).join("");
+  markeerMenu(); pijltjes();
+}
+function pijltjes(){ const p = $("#pillen"); const over = p.scrollWidth > p.clientWidth + 4;
+  $("#pilLinks").hidden = !over || p.scrollLeft < 5; $("#pilRechts").hidden = !over || p.scrollLeft + p.clientWidth > p.scrollWidth - 5; }
+function actiefId(){
+  const v = S.view.soort === "artikel" ? (S.vorige ? S.vorige.view : {}) : S.view;
+  if (["sudoku", "woordzoeker", "schaken", "dammen", "schaaktraining", "damtraining", "patience"].includes(v.soort)) return "puzzels";
+  if (v.soort === "controle") return "instellingen";
+  if (v.soort === "wedstrijd") return "voetbal";
+  return v.soort === "rubriek" ? v.id : v.soort;
+}
+function markeerMenu(){
+  const id = actiefId();
+  $$(".navknop,.pil,.tab").forEach(b => b.dataset.ga === id ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  const p = $(`.pil[data-ga="${id}"]`); if (p) p.scrollIntoView({inline:"nearest", block:"nearest"});
+}
+function naamVan(id){
+  for (const s of S.start.menu) for (const it of s.items) if (it.id === id) return it.naam;
+  const r = S.start.rubrieken.find(x => x.id === id); return r ? r.naam : "Nieuws";
+}
+
+/* ---------------- Menu-lade ---------------- */
+function lade(open){
+  if ($("#lade").classList.contains("open") !== open) GELUID.speel(open ? "lade" : "dicht");
+  $("#lade").classList.toggle("open", open); $("#lade").setAttribute("aria-hidden", open ? "false" : "true");
+  $("#ladescherm").hidden = !open;
+  if (open) setTimeout(() => $("#ladedicht").focus(), 50);
+}
+
+/* ---------------- Navigatie ---------------- */
+const VIEWS = {};
+function ga(view, scroll){
+  if (document.body.classList.contains("ttvol")) ttVolledig(false);
+  if (!RM.aan) stopSpraak(); clearTimeout(S.leerTimer); clearInterval(S.carTimer); lade(false);
+  if (S.view && S.view.opruimen){ try { S.view.opruimen(); } catch(e){} }
+  nieuweView(S.view, view);
+  S.view = view; markeerMenu();
+  $("#hoofd").scrollTop = 0;
+  Promise.resolve(VIEWS[view.soort](view)).then(() => { if (scroll && S.view === view) requestAnimationFrame(() => { $("#hoofd").scrollTop = scroll; }); });
+}
+function gaNaar(id){
+  if (["home","netbinnen","aanbevolen","bewaard","zoeken","weer","instellingen","hulp","interesses","welkom",
+       "teletekst","luisteren","puzzels","verkeer","sudoku","woordzoeker","controle","schaken","dammen","voetbal","kijken","schaaktraining","damtraining","patience"].includes(id)) ga({soort:id});
+  else ga({soort:"rubriek", id});
+}
+function terug(){
+  if (S.view.soort !== "artikel") return;
+  const v = S.vorige || {view:{soort:"home"}, scroll:0};
+  S.vorige = null; ga(v.view, v.scroll);
+}
+
+/* ---------------- Berichten ---------------- */
+function foto(it, cls){
+  return `<div class="${cls} ${it.foto ? "" : "geenfoto"}">${it.foto ? `<img src="${esc(it.foto)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('geenfoto');this.remove()">` : ""}<span class="bronnaam">${esc(it.bron)}</span></div>`;
+}
+const chip = it => (it.live ? `<span class="livechip"><i aria-hidden="true"></i>LIVE</span>` : "") + `<span class="chip${it.thuis ? " thuischip" : ""}" style="--c:${esc(it.kleur)}">${it.thuis ? ic("home") : ""}${esc(it.rubriek_naam)}</span>`;
+function voet(it, verwijder, i){
+  let h = "";
+  if (it.reden) h += `<span class="reden">${ic("hartvol")}${esc(it.reden)}</span>`;
+  if (it.gelezen) h += `<span class="tag">${ic("vink")}Gelezen</span>`;
+  if (it.bewaard) h += `<span class="tag">${ic("bladwijzervol")}Bewaard</span>`;
+  if (verwijder) h += `<button class="knop klein" type="button" data-verwijder="${i}">${ic("kruis")} Verwijderen</button>`;
+  return `<div class="voet">${h}</div>`;
+}
+function kaart(it, i, lijst, verwijder){
+  return `<article class="kaart${it.gelezen ? " gelezen" : ""}" data-lijst="${lijst || "hoofd"}" data-i="${i}" tabindex="0">
+    ${foto(it, "kaartfoto")}
+    <div><div class="meta">${chip(it)}<span class="tijd">${esc(it.wanneer)}</span></div>
+    <h3>${esc(it.titel)}</h3>${it.samenvatting ? `<p>${esc(it.samenvatting)}</p>` : ""}${voet(it, verwijder, i)}</div></article>`;
+}
+function minikaart(it, i, lijst){
+  return `<article class="minikaart${it.gelezen ? " gelezen" : ""}" data-lijst="${lijst}" data-i="${i}" tabindex="0">${foto(it, "mfoto")}
+    <div class="mtekst"><div class="meta">${chip(it)}<span class="tijd">${esc(it.wanneer)}</span></div><h3>${esc(it.titel)}</h3></div></article>`;
+}
+function topverhaal(it){
+  return `<article class="top" data-lijst="hoofd" data-i="0" tabindex="0">${foto(it, "topfoto")}
+    <div class="toptekst"><div class="meta">${chip(it)}<span class="tijd">${esc(it.wanneer)}</span></div>
+    <h2>${esc(it.titel)}</h2>${it.samenvatting ? `<p>${esc(it.samenvatting)}</p>` : ""}${voet(it)}</div></article>`;
+}
+function toonLijst(items, o = {}){
+  S.lijsten = {hoofd: items};
+  let h = o.banner || "";
+  if (!items.length) h += o.leeg || leegMet("Hier staat nog niets", "Kijk straks nog eens.");
+  else {
+    let start = 0;
+    if (o.top && items[0].foto){ h += topverhaal(items[0]); start = 1; }
+    h += `<div class="lijst breed">` + items.slice(start).map((it, j) => kaart(it, j + start, "hoofd", o.verwijder)).join("") + `</div>`;
+  }
+  inhoud(h);
+}
+function tijdlijn(items, lijst){
+  return `<ol class="tijdlijn">${items.map((it, i) => `<li class="${it.nieuw ? "nieuw" : ""}${it.gelezen ? " gelezen" : ""}" data-lijst="${lijst}" data-i="${i}" tabindex="0">
+    <div class="tl-boven"><span>${esc(it.tijd)}</span>${chip(it)}${it.nieuw && !it.gelezen ? '<span class="nieuwtag">Nieuw</span>' : ""}</div>
+    <div class="tl-titel">${esc(it.titel)}</div></li>`).join("")}</ol>`;
+}
+
+/* ---------------- Voorpagina ---------------- */
+VIEWS.home = async v => {
+  geenKop();
+  if (S.start.inst.eenvoudig) return eenvoudigeHome(v);
+  if (!v.data){
+    laden("De voorpagina wordt klaargezet…", true);
+    try { v.data = await minstens(api("/api/home"), 800); }
+    catch(e){ if (S.view === v) fout("De voorpagina kon niet worden geladen", "Controleer of de computer verbonden is met internet.", () => ga({soort:"home"})); return; }
+    if (S.view !== v) return;
+  }
+  const d = v.data;
+  S.lijsten = {carrousel: d.carrousel, netbinnen: d.net_binnen};
+  d.secties.forEach(s => { S.lijsten["sectie-" + s.id] = s.items; });
+  v.dia = v.dia || 0;
+  let h = `<div class="groetregel"><div><h1>${esc(S.groet)}${S.start.woonplaats ? "" : ""}</h1><p>Het is ${esc(S.datum)}.${d.aantal_nieuw ? ` Er ${d.aantal_nieuw === 1 ? "is 1 nieuw bericht" : `zijn ${d.aantal_nieuw} nieuwe berichten`} sinds uw vorige bezoek.` : ""}</p></div>
+    <button class="knop" type="button" id="koppenvoor">${ic("luid")} De belangrijkste koppen voorlezen</button></div>
+    ${waarschuwingBanner(d.waarschuwingen)}
+    <section class="uitslagen" id="uitslagen" hidden aria-label="Voetbaluitslagen, klik voor alle wedstrijden" data-ga="voetbal" title="Klik voor alle wedstrijden en live meeluisteren"></section>`;
+  if (d.carrousel.length){
+    h += `<section class="carrousel" aria-label="Belangrijkste nieuws" id="carrousel">
+      ${d.carrousel.map((it, i) => `<article class="dia${i === v.dia ? " actief" : ""}" data-lijst="carrousel" data-i="${i}" ${i === v.dia ? "" : 'aria-hidden="true"'}>
+        ${it.foto ? `<img src="${esc(it.foto)}" alt="" ${i > 1 ? 'loading="lazy"' : ""}>` : ""}<div class="verloop"></div>
+        <div class="diatekst"><div class="meta">${chip(it)}<span class="tijd">${esc(it.wanneer)}</span></div><h2>${esc(it.titel)}</h2></div></article>`).join("")}
+      <button class="pijl links" type="button" id="diaVorig" aria-label="Vorig bericht">${ic("vorig")}</button>
+      <button class="pijl rechts" type="button" id="diaVolgend" aria-label="Volgend bericht">${ic("verder")}</button>
+      <div class="stippen">${d.carrousel.map((_, i) => `<button class="stip${i === v.dia ? " actief" : ""}" type="button" data-stip="${i}" aria-label="Bericht ${i + 1}"></button>`).join("")}</div></section>`;
+  }
+  const w = S.start.weer_kort;
+  h += `<div class="homerij"><section class="vak"><div class="vakkop"><h2>Net binnen</h2><button class="linkknop" type="button" data-ga="netbinnen">Alles bekijken ${ic("verder")}</button></div>
+      <p class="vaksub">Nieuwe artikelen sinds uw vorige bezoek</p>${d.net_binnen.length ? tijdlijn(d.net_binnen, "netbinnen") : '<p class="tijd">Het nieuws wordt verzameld…</p>'}</section>
+    <div class="zijkolom">
+    ${d.carrousel.length >= 3 ? `<section class="vak"><div class="vakkop"><h2>In het kort</h2></div><p class="vaksub">Het belangrijkste nieuws van dit moment</p>
+      <ol class="inhetkort">${d.carrousel.slice(0, 5).map((it, i) => `<li data-lijst="carrousel" data-i="${i}" tabindex="0"><span class="ihk-nr">${i + 1}</span><span>${esc(it.titel)}</span></li>`).join("")}</ol></section>` : ""}
+    <section class="vak weermini" data-ga="${w.heeft ? "weer" : "instellingen"}" id="weermini">
+      ${w.code !== undefined ? `<div class="vakkop"><h2>Het weer</h2><span class="linkknop">${ic("verder")}</span></div><div class="nu">${weerIcoon(w.code, w.dag)}<span class="temp">${w.temp}°</span><span>${esc(S.start.woonplaats)}</span></div><div class="miniuren" id="miniuren"></div>`
+        : `<div class="vakkop"><h2>Het weer</h2></div><p class="vaksub">Vul uw woonplaats in om hier het weer te zien.</p><span class="knop">${ic("pin")} Woonplaats instellen</span>`}</section>
+    <section class="vak"><div class="vakkop"><h2>Uw interesses</h2></div><p class="vaksub">${(S.start.inst.interesses || []).length ? "Bij ‘Voor u’ ziet u berichten die hierbij passen." : "Kies wat u interessant vindt. Dan ziet u bij ‘Voor u’ berichten die bij u passen."}</p>
+      <button class="knop" type="button" data-ga="interesses">${ic("hart")} Interesses kiezen</button></section></div></div>
+    <div class="snelrij">${[["voetbal","bal","Voetbal live","Uitslagen en meeluisteren","#1B7F3B"],["kijken","tv","Tv kijken","NPO 1, 2 en 3 live","#3E5BA9"],
+      ["luisteren","radio","Radio","Muziek en nieuws","#B3261E"],["puzzels","puzzel","Spellen","Schaken, dammen, sudoku","#6A3D9A"],
+      ["teletekst","teletekst","Teletekst","Pagina 101 en verder","#2E3B4E"],["verkeer","auto","Verkeer","Files van de ANWB","#C27400"]].filter(t => (t[0] !== "teletekst" || S.start.land.teletekst || S.start.land.teletekst_extern) && (t[0] !== "verkeer" || S.start.land.verkeer)).map(t =>
+      `<button class="sneltegel" type="button" data-ga="${t[0]}"><span class="pz-ic" style="--c:${t[4]}">${ic(t[1])}</span><span>${t[2]}<small>${t[3]}</small></span></button>`).join("")}</div>`;
+  for (const s of d.secties){
+    h += `<section class="sectie"><div class="vakkop"><div><h2 style="font-size:1.5rem">${esc(s.titel)}</h2>${s.sub ? `<p class="vaksub" style="margin:0">${esc(s.sub)}</p>` : ""}</div>
+      <button class="linkknop" type="button" data-ga="${esc(s.id)}">Meer ${esc(s.titel.toLowerCase())} ${ic("verder")}</button></div>
+      <div class="tegelrij" style="margin-top:.8rem">${s.items.map((it, i) => minikaart(it, i, "sectie-" + s.id)).join("")}</div></section>`;
+  }
+  inhoud(h);
+  $("#koppenvoor").onclick = () => leesVoor("Het belangrijkste nieuws. " + d.carrousel.slice(0, 8).map((it, i) => `Bericht ${i + 1}. ${it.titel}.`).join("\n"));
+  carrousel(v);
+  laadUitslagen(v);
+  if (w.code !== undefined) laadMiniUren(v);
+};
+function carrousel(v){
+  const c = $("#carrousel"); if (!c) return;
+  const n = v.data.carrousel.length;
+  const toon = i => {
+    v.dia = (i + n) % n;
+    $$(".dia").forEach((el, k) => { el.classList.toggle("actief", k === v.dia); k === v.dia ? el.removeAttribute("aria-hidden") : el.setAttribute("aria-hidden", "true"); });
+    $$(".stip").forEach((el, k) => el.classList.toggle("actief", k === v.dia));
+  };
+  const DUUR = 8000;
+  c.style.setProperty("--duur", DUUR / 1000 + "s");
+  const stopAuto = () => { clearInterval(S.carTimer); c.classList.add("handmatig"); };
+  $("#diaVorig").onclick = e => { e.stopPropagation(); stopAuto(); toon(v.dia - 1); };
+  $("#diaVolgend").onclick = e => { e.stopPropagation(); stopAuto(); toon(v.dia + 1); };
+  $$(".stip").forEach(b => b.onclick = e => { e.stopPropagation(); stopAuto(); toon(+b.dataset.stip); });
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    clearInterval(S.carTimer); let verstreken = 0;
+    S.carTimer = setInterval(() => {
+      if (c.matches(":hover") || c.contains(document.activeElement) || document.hidden) return;
+      verstreken += 200; if (verstreken >= DUUR){ verstreken = 0; toon(v.dia + 1); }
+    }, 200);
+  }
+}
+async function laadUitslagen(v){
+  try {
+    const d = v.uitslagen || await api("/api/uitslagen");
+    v.uitslagen = d;
+    const el = $("#uitslagen"); if (S.view !== v || !el || !d.wedstrijden.length) return;
+    const live = d.wedstrijden.some(w => w.live);
+    el.innerHTML = `<div class="uitlabel${live ? " live" : ""}">${live ? "LIVE" : "Voetbal"}</div><div class="uitstrip">${d.wedstrijden.map(w => `<div class="wedstrijd" data-wedstrijd="${esc(w.code)}|${esc(w.id)}" title="Klik voor goals, kaarten en opstelling">
+      <div class="status"><span>${esc(w.competitie)}</span>${w.live ? `<b>${esc(w.status)}</b>` : `<span>${esc(w.status)}</span>`}</div>
+      ${["thuis","uit"].map(k => `${w[k].logo ? `<img src="${esc(w[k].logo)}" alt="" onerror="this.style.visibility='hidden'">` : "<span></span>"}<span class="ploeg">${esc(w[k].naam)}</span><span class="score">${esc(w[k].score)}</span>`).join("")}</div>`).join("")}</div>`;
+    el.hidden = false;
+    horizontaalWiel(el.querySelector(".uitstrip"));
+    uitslagenLoop(el.querySelector(".uitstrip"));
+  } catch(e){}
+}
+async function laadMiniUren(v){
+  try {
+    const d = v.weer || await api("/api/weer"); v.weer = d;
+    const el = $("#miniuren"); if (S.view !== v || !el || !d.uren) return;
+    el.innerHTML = d.uren.filter((_, i) => i % 3 === 0).slice(0, 5).map(u => `<div><div>${esc(u.tijd)}</div>${weerIcoon(u.code, u.dag)}<b>${u.temp}°</b></div>`).join("");
+  } catch(e){}
+}
+
+/* ---------------- Net binnen ---------------- */
+VIEWS.netbinnen = async v => {
+  zetKop("Net binnen", "", [{t:"Koppen voorlezen", ic:"luid", f:() => leesVoor("Net binnen. " + (S.lijsten.netbinnen || []).slice(0, 12).map(it => `Om ${it.tijd}. ${it.titel}.`).join("\n"))}]);
+  laden();
+  const d = await api("/api/netbinnen");
+  if (S.view !== v) return;
+  $("#sub").textContent = d.sub;
+  S.lijsten = {netbinnen: d.items};
+  inhoud(`<section class="vak" style="max-width:56rem">${d.items.length ? tijdlijn(d.items, "netbinnen") : '<p class="tijd">Het nieuws wordt verzameld…</p>'}</section>`);
+};
+
+/* ---------------- Rubriek ---------------- */
+VIEWS.rubriek = async v => {
+  zetKop(naamVan(v.id), "", [{t:"Koppen voorlezen", ic:"luid", f:() => leesVoor(koppenTekst())}, {t:"Vernieuwen", ic:"vernieuw", f:() => laadRubriek(v, true)}]);
+  const m = nieuwsItems().find(x => x.id === v.id);
+  if (m && m.kleur){ $("#kopbalk").classList.add("sectie"); $("#kopbalk").style.setProperty("--sectie", m.kleur); }
+  if (S.tellers){ S.tellers[v.id] = 0; zetTellers(S.tellers); }
+  laden("Het nieuws wordt opgehaald…", true);
+  await laadRubriek(v, false);
+};
+async function laadRubriek(v, vers, stil){
+  const scroll = $("#hoofd").scrollTop;
+  try {
+    const p = api(`/api/rubriek?id=${encodeURIComponent(v.id)}${vers ? "&vers=1" : ""}`);
+    const d = stil ? await p : await minstens(p, 650);
+    if (S.view !== v) return;
+    if (d.geen_woonplaats){ zetKop(d.naam, ""); inhoud(leegMet("Vul eerst uw woonplaats in", "Dan ziet u hier het nieuws van uw eigen regionale omroep.", ["Woonplaats instellen","instellingen"])); return; }
+    $("#titel").textContent = d.naam; $("#sub").textContent = d.sub;
+    toonLijst(d.items, {top:true});
+    if (stil) $("#hoofd").scrollTop = scroll;
+    if (vers && !d.offline) toast("Het nieuws is bijgewerkt");
+    if (d.offline) statusNu();
+  } catch(e){
+    if (S.view !== v || stil) return;
+    statusNu();
+    fout("Het nieuws kon niet worden opgehaald", "Controleer of de computer verbonden is met internet. Uw bewaarde artikelen en oud nieuws kunt u wel bekijken.", () => ga(v));
+  }
+}
+function koppenTekst(){ return `${$("#titel").textContent}. ` + (S.lijsten.hoofd || []).slice(0, 12).map((it, i) => `Bericht ${i + 1}. ${it.titel}.`).join("\n"); }
+
+/* ---------------- Aanbevolen ---------------- */
+VIEWS.aanbevolen = async v => {
+  zetKop("Voor u", "Gekozen op basis van uw interesses en wat u eerder las", [{t:"Interesses kiezen", ic:"hart", f:() => gaNaar("interesses")}]);
+  if (v.items){ toonAanbevolen(v); return; }
+  laden("Uw persoonlijke selectie wordt gemaakt…", true);
+  try {
+    const d = await minstens(api("/api/aanbevolen"), 650);
+    if (S.view !== v) return;
+    if (d.wacht){ laden("Het nieuws wordt voor het eerst verzameld. Dit duurt een halve minuut…"); setTimeout(() => { if (S.view === v) VIEWS.aanbevolen(v); }, 4000); return; }
+    v.items = d.items; v.interesses = d.interesses; toonAanbevolen(v);
+  } catch(e){ if (S.view === v) fout("De selectie kon niet worden gemaakt", e.message, () => ga({soort:"aanbevolen"})); }
+};
+function toonAanbevolen(v){
+  const tekst = v.interesses.length ? `Uw interesses: ${v.interesses.join(", ")}. De app leert ook van wat u leest.`
+    : "U heeft nog geen interesses gekozen. Kies wat u leuk vindt, dan passen de berichten beter bij u.";
+  toonLijst(v.items, {banner:`<div class="banner"><p>${esc(tekst)}</p><button class="knop" type="button" data-ga="interesses">${ic("hart")} ${v.interesses.length ? "Interesses aanpassen" : "Interesses kiezen"}</button></div>`,
+    leeg: leegMet("Alles gelezen", "Er zijn op dit moment geen nieuwe berichten voor u. Kijk straks nog eens.")});
+}
+
+/* ---------------- Bewaard ---------------- */
+VIEWS.bewaard = async v => {
+  zetKop("Bewaard", "Deze artikelen blijven bewaard. U kunt ze ook zonder internet lezen.");
+  laden();
+  const d = await api("/api/bewaard");
+  if (S.view !== v) return;
+  toonLijst(d.items, {verwijder:true, leeg: leegMet("U heeft nog niets bewaard", "Open een artikel en klik bovenaan op ‘Bewaren’. Dan vindt u het hier terug.")});
+};
+
+/* ---------------- Zoeken ---------------- */
+VIEWS.zoeken = async v => {
+  zetKop("Oud nieuws zoeken", "");
+  const chips = [["Vandaag", {dag: dagStr(0)}], ["Gisteren", {dag: dagStr(-1)}], ["Afgelopen week", {periode: 7}]];
+  const mijn = S.start.interesses.filter(x => (S.start.inst.interesses || []).includes(x.id));
+  inhoud(`<form class="zoekbalk" id="zoekform"><input id="zoekterm" type="search" aria-label="Zoekwoord" placeholder="Typ een woord, bijvoorbeeld een plaatsnaam" value="${esc(v.q || "")}"><button class="knop hoofd" type="submit">${ic("zoek")} Zoeken</button></form>
+    <div class="snel">${chips.map((c, i) => `<button class="knop klein" type="button" data-snel="${i}">${ic("klok")} ${c[0]}</button>`).join("")}
+    ${mijn.map(x => `<button class="knop klein" type="button" data-thema="${esc(x.id)}">${ic(INTERESSE_STIJL[x.id] ? INTERESSE_STIJL[x.id][0] : "hart")} ${esc(x.naam)}</button>`).join("")}</div><div id="zoekres"><div class="laden">Even geduld…</div></div>`);
+  $("#zoekform").onsubmit = e => { e.preventDefault(); const q = $("#zoekterm").value.trim(); if (q) ga({soort:"zoeken", q}); };
+  $$("[data-snel]").forEach(b => b.onclick = () => ga(Object.assign({soort:"zoeken"}, chips[+b.dataset.snel][1])));
+  $$("[data-thema]").forEach(b => b.onclick = () => ga({soort:"zoeken", thema:b.dataset.thema}));
+  if (!v.q && !v.dag && !v.periode && !v.thema) $("#zoekterm").focus();
+  const res = $("#zoekres");
+  if (v.q || v.dag || v.periode || v.thema){
+    const p = new URLSearchParams(); for (const k of ["q","dag","periode","thema"]) if (v[k]) p.set(k, v[k]);
+    const d = await api("/api/zoek?" + p);
+    if (S.view !== v) return;
+    $("#sub").textContent = d.titel;
+    S.lijsten = {hoofd: d.items};
+    res.innerHTML = d.items.length ? `<div class="lijst">${d.items.map((it, i) => kaart(it, i, "hoofd")).join("")}</div>`
+      : leegMet("Niets gevonden", "Probeer een ander of korter woord. Het archief bevat alleen nieuws sinds u de app gebruikt.");
+  } else {
+    const d = await api("/api/archief");
+    if (S.view !== v) return;
+    $("#sub").textContent = d.tekst;
+    res.innerHTML = `<h2 class="tussen">Of kies een dag</h2>
+      <div class="dagen">${d.dagen.map(x => `<button class="dagknop" type="button" data-dag="${esc(x.dag)}"><b>${esc(x.naam)} ${esc(x.datum)}</b><span>${esc(x.aantal)}</span></button>`).join("")}</div>
+      <p class="uitleg">De app bewaart automatisch al het nieuws dat hij ophaalt. Hoe langer u de app gebruikt, hoe meer u hier terugvindt.</p>`;
+    res.querySelectorAll("[data-dag]").forEach(b => b.onclick = () => ga({soort:"zoeken", dag:b.dataset.dag}));
+  }
+};
+function dagStr(plus){ const d = new Date(); d.setDate(d.getDate() + plus); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+
+/* ---------------- Artikel ---------------- */
+VIEWS.artikel = () => {};
+async function openArtikel(i, lijst){
+  if (!lijst || !lijst[i]) return;
+  if (S.view.soort !== "artikel") S.vorige = {view:S.view, scroll:$("#hoofd").scrollTop};
+  if (!RM.aan) stopSpraak(); clearTimeout(S.leerTimer); clearInterval(S.carTimer);
+  const it = lijst[i];
+  const v = {soort:"artikel", lijst, i};
+  nieuweView(S.view, v);
+  S.view = v; markeerMenu();
+  zetKop("", "", [{t:"Terug", ic:"terug", f:terug, hoofd:true, links:true}]);
+  $("#hoofd").scrollTop = 0;
+  inhoud(`<div class="sk-artikel skelet" aria-busy="true"><h1 class="arttitel">${esc(it.titel)}</h1><div class="sk sk-regel" style="width:40%"></div><div class="sk sk-beeld"></div>
+    <div class="sk sk-regel"></div><div class="sk sk-regel"></div><div class="sk sk-regel" style="width:70%"></div><p class="laden"><span class="laadstip"><i></i><i></i><i></i></span>Het artikel wordt geopend…</p></div>`);
+  let d;
+  try { d = await minstens(api("/api/artikel?id=" + encodeURIComponent(it.id)), 450); }
+  catch(e){ if (S.view === v) fout("Dit artikel kon niet worden geopend", e.message, () => openArtikel(i, lijst)); return; }
+  if (S.view !== v) return;
+  it.gelezen = true; v.item = d.item;
+  toonArtikel(v, d);
+  S.leerTimer = setTimeout(() => api("/api/leer", {id: it.id}).catch(() => {}), 12000);
+  if (d.item.meer_laden){
+    api("/api/artikeltekst?id=" + encodeURIComponent(it.id)).then(x => {
+      if (S.view !== v) return;
+      if (x.alineas.length && x.alineas.join("").length > d.item.alineas.join("").length) d.item.alineas = x.alineas;
+      d.item.meer_laden = false; vulTekst(d.item);
+    }).catch(() => { if (S.view === v){ d.item.meer_laden = false; vulTekst(d.item); } });
+  }
+}
+function toonArtikel(v, d){
+  const it = d.item, lijst = v.lijst, i = v.i;
+  zetKop("", "", [{t:"Terug", ic:"terug", f:terug, hoofd:true, links:true}, {t: it.bewaard ? "Bewaard" : "Bewaren", ic: it.bewaard ? "bladwijzervol" : "bladwijzer", f:() => wisselBewaren(v), id:"bewaarknop"},
+                  {t:"Voorlezen", ic:"luid", f:() => leesVoor([it.titel + "."].concat(it.alineas), {bijDeel: markeerAlinea})},
+                  {t:"Delen", ic:"mail", f:() => deelArtikel(it)}]);
+  const verwant = d.verwant || [];
+  S.lijsten.verwant = verwant;
+  const volgende = i < lijst.length - 1 ? lijst[i + 1] : null;
+  inhoud(`<article class="artikel verschijn">
+    <div class="meta">${chip(it)}${it.reden ? `<span class="reden">${ic("hartvol")}${esc(it.reden)}</span>` : ""}</div>
+    <h1 class="arttitel">${esc(it.titel)}</h1>
+    <div class="byline"><span class="bylinebron">${esc(it.bron === "NOS" ? "NOS Nieuws" : it.bron)}</span><span>${ic("klok")} ${esc(it.moment || it.wanneer)}</span><span id="leestijd"></span></div>
+    ${it.foto ? `<figure class="artfoto"><img src="${esc(it.foto)}" alt="" onerror="this.parentNode.remove()"><figcaption>Foto: ${esc(it.bron)}</figcaption></figure>` : ""}
+    <div class="arttekst" id="arttekst"></div>
+    <section class="blok2"><h2>Wilt u meer van dit soort nieuws zien?</h2><div class="rij">
+      <button class="knop" type="button" id="meer">${ic("plus")} Ja, meer van dit soort</button><button class="knop" type="button" id="minder">${ic("min")} Nee, minder van dit soort</button></div></section>
+    ${verwant.length ? `<section class="blok2 leesook"><h2>Lees ook</h2><div class="lijst">${verwant.map((x, j) => kaart(x, j, "verwant")).join("")}</div></section>` : ""}
+    ${volgende ? `<button class="volgendkaart" type="button" id="volgend">${volgende.foto ? `<img src="${esc(volgende.foto)}" alt="" onerror="this.remove()">` : ""}<span class="vk-tekst"><span class="vk-label">Volgend bericht ${ic("verder")}</span><b>${esc(volgende.titel)}</b></span></button>` : ""}
+    <nav class="vorvolg">${i > 0 ? `<button class="knop" type="button" id="vorig">${ic("vorig")} Vorig bericht</button>` : "<span></span>"}<span></span></nav>
+  </article>`);
+  vulTekst(it);
+  $("#meer").onclick = () => beoordeel(it, true);
+  $("#minder").onclick = () => beoordeel(it, false);
+  if ($("#vorig")) $("#vorig").onclick = () => openArtikel(i - 1, lijst);
+  if ($("#volgend")) $("#volgend").onclick = () => openArtikel(i + 1, lijst);
+}
+function vulTekst(it){
+  const el = $("#arttekst"); if (!el) return;
+  let h = it.alineas.map((a, k) => `<p${k === 0 && it.alineas.length > 1 ? ' class="intro"' : ""}>${esc(a)}</p>`).join("");
+  const woorden = it.alineas.join(" ").split(/\s+/).filter(Boolean).length;
+  if ($("#leestijd")) $("#leestijd").innerHTML = woorden > 40 ? `${ic("krant")} ${Math.max(1, Math.round(woorden / 190))} min lezen` : "";
+  if (!it.alineas.length) h = it.meer_laden ? `<p class="nog">De tekst wordt opgehaald…</p>` : `<p class="nog">Bij dit bericht is helaas geen tekst beschikbaar.</p>`;
+  else if (it.meer_laden) h += `<p class="nog">De rest van het artikel wordt opgehaald…</p>`;
+  h += `<p class="tijd">Bron: ${esc(it.bron)}</p>`;
+  el.innerHTML = h;
+}
+async function wisselBewaren(v){
+  const it = v.item, aan = !it.bewaard;
+  const d = await api("/api/bewaar", {id: it.id, aan});
+  it.bewaard = d.bewaard; S.start.menu = d.menu; renderMenu();
+  const src = v.lijst[v.i]; if (src) src.bewaard = d.bewaard;
+  $("#bewaarknop").innerHTML = ic(it.bewaard ? "bladwijzervol" : "bladwijzer") + `<span>${it.bewaard ? "Bewaard" : "Bewaren"}</span>`;
+  GELUID.speel(it.bewaard ? "bewaar" : "weg"); herstart($("#bewaarknop svg"), "pop");
+  toast(it.bewaard ? "Bewaard. U vindt het terug onder ‘Bewaard’." : "Niet meer bewaard");
+}
+async function beoordeel(it, goed){
+  await api("/api/beoordeel", {id: it.id, goed});
+  if (S.vorige && S.vorige.view.soort === "aanbevolen") delete S.vorige.view.items;
+  toast(goed ? "Bedankt. U krijgt meer berichten zoals dit." : "Bedankt. U krijgt minder berichten zoals dit.");
+}
+
+/* ---------------- Weer ---------------- */
+VIEWS.weer = async v => {
+  zetKop("Het weer", "", [{t:"Weerbericht voorlezen", ic:"luid", f:() => v.spraak && leesVoor(v.spraak)}]);
+  laden("Het weer wordt opgehaald…");
+  try {
+    const d = await api("/api/weer");
+    if (S.view !== v) return;
+    if (d.geen_woonplaats){ inhoud(leegMet("Vul eerst uw woonplaats in", "Dan ziet u hier het weer voor uw eigen plaats.", ["Woonplaats instellen","instellingen"])); return; }
+    v.spraak = d.spraak;
+    $("#titel").textContent = `Het weer in ${d.plaats}`;
+    const n = d.nu;
+    let uren = "";
+    d.uren.forEach((u, i) => {
+      if (u.dagwissel) uren += `<div class="dagscheiding">${esc(u.dagwissel)}</div>`;
+      uren += `<div class="uur${i === 0 ? " eerste" : ""}"><span class="u">${esc(u.tijd)}</span>${weerIcoon(u.code, u.dag)}<span class="t">${u.temp}°</span><span class="r">${u.regen ? ic("druppel") + u.regen + "%" : ""}</span></div>`;
+    });
+    const r2 = d.regen2u;
+    const regenHtml = r2 ? `<div class="vak regenvak"><div class="vakkop"><h2>Regen in de komende twee uur</h2></div><p class="groot">${esc(r2.tekst)}</p>
+      <div class="regenbalken" aria-hidden="true">${r2.reeks.map(x => `<div class="regenbalk"><i style="height:${Math.min(100, x.mm / Math.max(1, r2.max) * 100)}%"></i></div>`).join("")}</div>
+      <div class="regentijden">${r2.reeks.map((x, i) => `<span>${i % 2 === 0 ? esc(x.tijd) : ""}</span>`).join("")}</div></div>` : "";
+    inhoud(`${waarschuwingBanner(d.waarschuwingen)}<section class="weernu">${weerIcoon(n.code, n.dag)}<div class="weertemp">${n.temp}°</div>
+      <div><p class="weeromschr">${esc(n.omschr)}</p><div class="weerdetails">
+        <span>${ic("thermo")} Voelt als ${n.gevoel}°</span><span>${ic("wind")} Windkracht ${n.bft} uit het ${esc(n.richting)}</span>
+        ${n.zon_op ? `<span>${ic("zonop")} Zon op om ${esc(n.zon_op)}</span><span>${ic("zononder")} Zon onder om ${esc(n.zon_onder)}</span>` : ""}</div></div></section>
+      <h2 class="tussen">De komende 24 uur</h2><div class="urenrij"><div class="uren" id="uren">${uren}</div></div>
+      <div class="regen2u" style="margin-top:1.6rem">${regenHtml}<div class="radar radarnieuw"><div class="vakkop"><h2>Regenradar</h2>${S.start.land.radar ? `<button class="linkknop" type="button" id="buienlink">Buienradar.nl ${ic("verder")}</button>` : ""}</div><div id="radarplek"></div></div>${false ? `<div class="radar"><div class="vakkop"><h2>Regenradar</h2></div>
+        <img src="https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=440&width=380&renderBackground=True&renderBranding=False&renderText=True" alt="Regenradar van Nederland" width="380" height="440" onerror="this.closest('.radar').remove()">
+        <p class="bron">Regenradar: <button type="button" id="buienlink">Buienradar.nl</button></p></div>` : ""}</div>
+      <h2 class="tussen">De komende dagen</h2><div class="weerdagen">${d.dagen.map(x => `<div class="weerdag"><span class="naam"><b>${esc(x.naam)}</b><span>${esc(x.datum)}</span></span>${weerIcoon(x.code, true)}<span>${esc(x.omschr)}</span>
+        <span class="tmp">${x.max}° <span>/ ${x.min}°</span></span><span class="rg">${x.regen == null ? "" : ic("druppel") + x.regen + "%"}</span></div>`).join("")}</div>`);
+    horizontaalWiel($("#uren"));
+    const bl = $("#buienlink"); if (bl) bl.onclick = () => api("/api/open", {url:"https://www.buienradar.nl"}).catch(() => {});
+    radarTonen("#radarplek");
+  } catch(e){ if (S.view === v) fout("Het weer kon niet worden opgehaald", "Controleer of de computer verbonden is met internet.", () => ga({soort:"weer"})); }
+};
+
+/* ---------------- Woonplaats en interesses (gedeeld) ---------------- */
+function plaatsBlok(I){
+  return `<div class="rij"><div class="plaatsveld"><input class="veld" id="plaats" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="plaatssug" aria-label="Woonplaats" placeholder="Begin met typen, bijvoorbeeld Zwolle" value="${esc(I.woonplaats || "")}">
+      <span class="zoekdraai" id="plaatsdraai" hidden></span><div class="suggesties" id="plaatssug" role="listbox" hidden></div></div>
+    <button class="knop hoofd" type="button" id="zoekplaats">${ic("zoek")} Zoeken</button></div>
+    <p class="melding" id="plaatsinfo">${I.lat != null ? `Ingesteld: ${esc(I.woonplaats)} (${esc(I.provincie)}).` : "Typ de eerste letters van uw woonplaats en kies hem uit de lijst."}</p><div class="resultaten" id="plaatsres"></div>`;
+}
+function bindPlaats(I){
+  const veld = $("#plaats"), sug = $("#plaatssug"), draai = $("#plaatsdraai");
+  let volg = 0, timer = null, lijst = [], actief = -1;
+  const omschr = r => (r.gemeente && r.gemeente !== r.naam ? r.gemeente + ", " : "") + r.provincie;
+  const vet = (naam, q) => naam.toLowerCase().startsWith(q.toLowerCase()) ? `<b>${esc(naam.slice(0, q.length))}</b>${esc(naam.slice(q.length))}` : esc(naam);
+  const sluitSug = () => { sug.hidden = true; veld.setAttribute("aria-expanded", "false"); actief = -1; };
+  const markeer = () => sug.querySelectorAll(".suggestie").forEach((b, k) => { b.classList.toggle("actief", k === actief); if (k === actief) b.scrollIntoView({block:"nearest"}); });
+  const toonSug = (res, q) => {
+    lijst = res; actief = -1;
+    if (!res.length){ if (q.length < 3){ sluitSug(); return; } sug.innerHTML = `<div class="suggestie-leeg">Geen plaats gevonden die zo begint. Controleer de spelling.</div>`; }
+    else sug.innerHTML = res.map((r, k) => `<button type="button" class="suggestie" role="option" data-s="${k}">${ic("pin")}<span style="margin:0;color:inherit;font-size:inherit">${vet(r.naam, q)}</span><span>${esc(omschr(r))}</span></button>`).join("");
+    sug.hidden = false; veld.setAttribute("aria-expanded", "true");
+  };
+  const zoek = async () => {
+    const q = veld.value.trim(); if (!q) return;
+    sluitSug();
+    $("#plaatsinfo").className = "melding"; $("#plaatsinfo").innerHTML = `<span class="laadstip"><i></i><i></i><i></i></span>Bezig met zoeken…`; $("#plaatsres").innerHTML = "";
+    try {
+      const d = await api("/api/plaats?q=" + encodeURIComponent(q));
+      if (!d.resultaten.length){ $("#plaatsinfo").textContent = "Geen plaats gevonden. Controleer de spelling of probeer een grotere plaats in de buurt."; return; }
+      if (d.resultaten.length === 1 || d.resultaten[0].naam.toLowerCase() === q.toLowerCase() && d.resultaten.filter(r => r.naam.toLowerCase() === q.toLowerCase()).length === 1){ kies(d.resultaten[0]); return; }
+      $("#plaatsinfo").textContent = "Klik op uw woonplaats:";
+      $("#plaatsres").innerHTML = d.resultaten.map((r, i) => `<button class="schakel" type="button" data-r="${i}">${esc(r.naam)} (${esc(omschr(r))})</button>`).join("");
+      $("#plaatsres").querySelectorAll("[data-r]").forEach(b => b.onclick = () => kies(d.resultaten[+b.dataset.r]));
+    } catch(e){ $("#plaatsinfo").textContent = "Zoeken lukte niet. Controleer de internetverbinding."; }
+  };
+  const kies = r => {
+    Object.assign(I, {woonplaats:r.naam, provincie:r.provincie, lat:r.lat, lon:r.lon});
+    veld.value = r.naam; $("#plaatsres").innerHTML = ""; sluitSug();
+    $("#plaatsinfo").className = "melding goed";
+    $("#plaatsinfo").textContent = `✓ ${r.naam} (${r.provincie}) gekozen.` + (r.omroep ? ` Regionaal nieuws van ${r.omroep}.` : "");
+    GELUID.speel("bewaar");
+  };
+  veld.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = veld.value.trim();
+    if (q.length < 2){ sluitSug(); draai.hidden = true; return; }
+    draai.hidden = false;
+    timer = setTimeout(async () => {
+      const mijn = ++volg;
+      try { const d = await api("/api/plaats?q=" + encodeURIComponent(q)); if (mijn === volg && veld.value.trim() === q) toonSug(d.resultaten, q); }
+      catch(e){ if (mijn === volg){ sug.innerHTML = `<div class="suggestie-leeg">Zoeken lukte niet. Is de computer verbonden met internet?</div>`; sug.hidden = false; } }
+      finally { if (mijn === volg) draai.hidden = true; }
+    }, 200);
+  });
+  veld.addEventListener("keydown", e => {
+    const open = !sug.hidden && lijst.length;
+    if (e.key === "ArrowDown" && open){ e.preventDefault(); actief = Math.min(lijst.length - 1, actief + 1); markeer(); }
+    else if (e.key === "ArrowUp" && open){ e.preventDefault(); actief = Math.max(0, actief - 1); markeer(); }
+    else if (e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); if (open && actief >= 0) kies(lijst[actief]); else if (open && lijst.length === 1) kies(lijst[0]); else zoek(); }
+    else if (e.key === "Escape" && !sug.hidden){ e.stopPropagation(); sluitSug(); }
+  });
+  sug.addEventListener("mousedown", e => { const b = e.target.closest("[data-s]"); if (b){ e.preventDefault(); kies(lijst[+b.dataset.s]); } });
+  veld.addEventListener("blur", () => setTimeout(sluitSug, 150));
+  $("#zoekplaats").onclick = zoek;
+  return () => { const t = veld.value.trim(); if (t && t.toLowerCase() !== (I.woonplaats || "").toLowerCase()){ zoek(); return false; } if (!t) Object.assign(I, {woonplaats:"", provincie:"", lat:null, lon:null}); return true; };
+}
+function tegels(gekozen){
+  return `<div class="tegels">${S.start.interesses.map(x => { const st = INTERESSE_STIJL[x.id] || ["hart", "#1D4A87"];
+    return `<button class="tegel" type="button" data-int="${esc(x.id)}" aria-pressed="${gekozen.includes(x.id)}"><span class="rond" style="--c:${st[1]}">${ic(st[0])}</span><span>${esc(x.naam)}</span></button>`; }).join("")}</div>`;
+}
+function bindDrukknoppen(root){
+  root.querySelectorAll("[aria-pressed]").forEach(b => { if (!b.closest(".keuzes")) b.addEventListener("click", () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true")); });
+  root.querySelectorAll(".keuzes").forEach(g => g.querySelectorAll("button").forEach(b => b.addEventListener("click", () => g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")))));
+}
+const gekozenInt = () => $$("[data-int]").filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.int);
+
+VIEWS.interesses = v => {
+  const I = S.start.inst;
+  zetKop("Wat vindt u interessant?", "Klik op alles wat u leuk vindt. U kunt het later altijd veranderen.", [{t:"Opslaan", ic:"vink", f:opslaan, hoofd:true}]);
+  inhoud(`${tegels(I.interesses || [])}
+    <div class="paneel" style="margin-top:1.4rem"><h2>Eigen onderwerpen</h2><p>Typ zelf woorden, gescheiden door een komma. Bijvoorbeeld: Elfstedentocht, PEC Zwolle, tuinieren</p>
+    <input class="veld" id="eigen" style="width:100%" value="${esc(I.eigen_woorden || "")}"></div>
+    <div class="onderaan"><button class="knop hoofd" type="button" id="opslaan2">${ic("vink")} Opslaan</button></div>`);
+  bindDrukknoppen($("#inhoud"));
+  $("#opslaan2").onclick = opslaan;
+  async function opslaan(){ await bewaarInst({interesses: gekozenInt(), eigen_woorden: $("#eigen").value.trim()}); toast("Uw interesses zijn opgeslagen"); ga({soort:"aanbevolen"}); }
+};
+
+VIEWS.welkom = v => { ga({soort:"home"}); openSetup(); };
+
+/* ---------------- Instellingen ---------------- */
+VIEWS.instellingen = v => {
+  const I = JSON.parse(JSON.stringify(S.start.inst));
+  zetKop("Instellingen", "Pas de app aan zoals u het prettig vindt.", [{t:"Opslaan", ic:"vink", f:() => opslaan(), hoofd:true}]);
+  const schakel = (sleutel, tekst) => `<button class="schakel" type="button" data-sleutel="${sleutel}" aria-pressed="${!!I[sleutel]}">${esc(tekst)}</button>`;
+  const keuzes = (sleutel, opties) => `<div class="keuzes" data-sleutel="${sleutel}">${opties.map(o => `<button type="button" data-waarde='${JSON.stringify(o[0])}' aria-pressed="${I[sleutel] === o[0]}">${esc(o[1])}</button>`).join("")}</div>`;
+  inhoud(`
+    <div class="paneel" id="taalpaneel"><h2>Taal en land</h2><p>De taal van de app, en uit welk land het nieuws, de radio en de tv komen.</p>${taalLandHTML(I)}</div>
+    <div class="paneel"><h2>Uw woonplaats</h2><p>Voor het nieuws dichtbij huis en het weer. Nieuws uit uw eigen stad staat altijd bovenaan.</p>${plaatsBlok(I)}
+      <div class="schakels" style="margin-top:1rem">${schakel("regio_alleen_stad", "Alleen nieuws uit mijn eigen stad (niet uit de rest van de regio)")}</div></div>
+    <div class="paneel"><h2>Licht of donker</h2><p>Kies wat voor u het prettigst leest. U ziet het meteen. ‘Automatisch’ volgt de instelling van Windows.</p>${themaKeuzeHTML(I.thema || "auto")}
+      <div class="schakels" style="margin-top:1rem">${schakel("hoog_contrast", "Hoog contrast: gele letters op zwart")}${schakel("afbeeldingen", "Foto's tonen")}${schakel("uitslagen", "Voetbaluitslagen op de voorpagina")}${schakel("eenvoudig", "Eenvoudige weergave: alleen grote knoppen")}</div></div>
+    <div class="paneel" id="stijlpaneel"><h2>Uw eigen stijl</h2><p>Maak de app zoals u hem het prettigst vindt. U ziet het meteen.</p>
+      <p class="instlabel">Kleur</p>${keuzes("accent", [["blauw", "Blauw"], ["groen", "Groen"], ["paars", "Paars"], ["rood", "Rood"], ["grijs", "Grijs"]])}
+      <p class="instlabel">Lettertype</p>${keuzes("lettertype", [["standaard", "Standaard"], ["duidelijk", "Extra duidelijk"], ["klassiek", "Klassiek"]])}
+      <p class="instlabel">Ruimte tussen de regels</p>${keuzes("regelafstand", [["normaal", "Normaal"], ["ruim", "Ruim"], ["extra", "Extra ruim"]])}
+      <p class="instlabel">Ruimte tussen de letters</p>${keuzes("letterafstand", [["normaal", "Normaal"], ["ruim", "Ruim"]])}
+      <div class="schakels" style="margin-top:1.1rem">${schakel("knoppen_groot", "Grotere knoppen")}${schakel("grote_cursor", "Grote muisaanwijzer")}${schakel("klok12", "Klok met AM en PM (12 uur)")}</div></div>
+    <div class="paneel"><h2>Op de voorpagina</h2><p>Kies wat u op de voorpagina wilt zien.</p>
+      <div class="schakels">${schakel("home_carrousel", "Grote foto’s bovenaan")}${schakel("home_inhetkort", "‘In het kort’")}${schakel("home_interesses", "‘Uw interesses’")}${schakel("home_snel", "Snelknoppen (voetbal, radio, spellen)")}</div></div>
+    <div class="paneel"><h2>Geluiden en beweging</h2><p>Zachte geluidjes als u ergens op klikt, en vloeiende overgangen tussen de schermen.</p>
+      <div class="schakels">${schakel("geluiden", "Geluidjes laten horen")}${schakel("animaties", "Bewegingen en vloeiende overgangen")}</div>
+      <p style="margin:1.1rem 0 .5rem;font-weight:600">Hoe hard?</p><div class="rij">${keuzes("geluid_volume", [["zacht", "Zacht"], ["normaal", "Normaal"], ["luid", "Luid"]])}
+      <button class="knop" type="button" id="geluidproef">${ic("noot")} Laat horen</button></div></div>
+    <div class="paneel"><h2>Grootte van de letters</h2><p>U kunt dit ook altijd in het menu veranderen met A− en A+.</p>
+      <div class="rij"><button class="knop" type="button" id="fsmin">A− Kleiner</button><button class="knop" type="button" id="fsplus">A+ Groter</button>
+      <span id="voorbeeld" style="font-family:var(--lees)">Zo ziet de tekst eruit.</span></div></div>
+    <div class="paneel"><h2>Regionale omroep</h2><p>Meestal kiest de app deze vanzelf.</p>
+      <select class="veld" id="omroep">${S.start.omroepen.map(o => `<option value="${esc(o.id)}"${o.id === I.omroep ? " selected" : ""}>${esc(o.naam)}</option>`).join("")}</select></div>
+    <div class="paneel"><h2>Onderwerpen</h2><p>Kies welke onderwerpen bovenaan en in het menu staan.</p>
+      <div class="schakels">${S.start.rubrieken.map(r => `<button class="schakel" type="button" data-rub="${esc(r.id)}" aria-pressed="${(I.rubrieken || []).includes(r.id)}">${esc(r.naam)}</button>`).join("")}</div></div>
+    <div class="paneel"><h2>Uw interesses</h2><p>Hiermee kiest de app de berichten bij ‘Voor u’.</p><button class="knop" type="button" data-ga="interesses">${ic("hart")} Interesses kiezen</button></div>
+    <div class="paneel"><h2>Ochtendoverzicht en meldingen</h2><p>‘s Ochtends ziet u eerst een kort overzicht. Bij weeralarm of nieuws over uw woonplaats krijgt u een melding op het scherm.</p>
+      <div class="schakels">${schakel("ochtendoverzicht", "Ochtendoverzicht laten zien")}${schakel("meldingen", "Meldingen bij belangrijk nieuws")}</div>
+      <div class="rij" style="margin-top:.8rem"><button class="knop" type="button" id="ochtendnu">${ic("klok")} Ochtendoverzicht nu bekijken</button>${S.start.windows ? `<button class="knop" type="button" id="proefmelding">${ic("bel")} Proefmelding sturen</button>` : ""}</div></div>
+    <div class="paneel"><h2>Nieuws vanzelf bijwerken</h2>${keuzes("verversen_minuten", [[10, "Elke 10 minuten"], [15, "Elke 15 minuten"], [30, "Elke 30 minuten"], [0, "Niet"]])}</div>
+    <div class="paneel"><h2>Voorlezen</h2><p>Kies de stem die u het prettigst vindt. Klik op ‘Luister’ om de stem te horen.</p>
+      ${S.start.edge ? "" : `<p class="melding">De natuurlijke stemmen zijn op deze computer nog niet geïnstalleerd. Ze komen er vanzelf bij als het programma opnieuw gemaakt wordt met maak_exe.bat (of: pip install edge-tts).</p>`}
+      <div class="stemmen">${S.start.stemmen.filter(s => S.start.edge || s.id === "windows").map(s => `<div class="stemkaart"><button class="stemkies" type="button" data-stem="${esc(s.id)}" aria-pressed="${s.id === I.stem || (!S.start.edge && s.id === "windows")}"><b>${esc(s.naam)}</b><span>${esc(s.sub)}</span></button>
+        <button class="knop klein" type="button" data-proefstem="${esc(s.id)}">${ic("play")} Luister</button></div>`).join("")}</div>
+      <p style="margin:1.1rem 0 .5rem;font-weight:600">Snelheid</p>${keuzes("voorleessnelheid", [["langzaam", "Langzaam"], ["normaal", "Normaal"], ["snel", "Snel"]])}
+      <div class="schakels" style="margin-top:1rem">${schakel("meescrollen", "Meescrollen en de alinea laten oplichten tijdens het voorlezen")}</div></div>
+    <div class="paneel"><h2>Privacy</h2><p>Wat u leest en bewaart, blijft alleen op deze computer.</p><button class="knop" type="button" id="wis">Leesgeschiedenis en aanbevelingen wissen</button></div>
+    <div class="paneel"><h2>Hulp en problemen</h2><p>Werkt er iets niet? Test alle onderdelen, of maak een rapport voor een helper.</p>
+      <label class="veldlabel" for="hulpmail">E-mailadres van een helper, bijvoorbeeld een kind of kleinkind</label>
+      <input class="veld" id="hulpmail" type="email" style="width:100%;max-width:30rem" value="${esc(I.hulp_email || "")}" placeholder="naam@voorbeeld.nl">
+      <div class="rij" style="margin-top:1rem"><button class="knop" type="button" data-ga="controle">${ic("vink")} Alle onderdelen testen</button>
+      <button class="knop" type="button" id="meldprobleem">${ic("waarschuwing")} Probleem melden</button>
+      <button class="knop" type="button" id="logmap">Map met het logboek openen</button></div></div>
+    <div class="paneel"><h2>Alles terugzetten</h2><p>Is er per ongeluk iets vreemds ingesteld? Hiermee zet u de weergave en instellingen terug zoals ze eerst waren. Uw woonplaats, interesses en bewaarde artikelen blijven bewaard.</p>
+      <button class="knop" type="button" id="reset">${ic("reset")} Instellingen terugzetten</button></div>
+    <div class="paneel"><h2>Over deze app</h2><p>Nieuws voor Iedereen, versie ${esc(S.start.versie_app)}. Nieuws van de NOS en de regionale omroepen, het weer van Open-Meteo, weerwaarschuwingen van MeteoAlarm.</p>
+      <div class="rij"><button class="knop" type="button" id="welkomopnieuw">${ic("ster")} Welkomstrondleiding opnieuw doen</button>
+      ${S.start.update_ingesteld ? `<button class="knop" type="button" id="updatenu">${ic("download")} Controleren op een nieuwe versie</button>` : ""}</div></div>
+    <div class="onderaan"><button class="knop hoofd" type="button" id="opslaan2">${ic("vink")} Opslaan</button></div>`);
+  bindTaalLand($("#taalpaneel"));
+  /* eigen stijl meteen laten zien */
+  const stijlNu = () => {
+    const druk = s => { const e = document.querySelector(`.schakel[data-sleutel="${s}"]`); return e ? e.getAttribute("aria-pressed") === "true" : I[s]; };
+    pasStijlToe({...I, accent:waarde("accent"), lettertype:waarde("lettertype"), regelafstand:waarde("regelafstand"), letterafstand:waarde("letterafstand"),
+      knoppen_groot:druk("knoppen_groot"), grote_cursor:druk("grote_cursor"), klok12:druk("klok12")});
+  };
+  $("#stijlpaneel").addEventListener("click", () => setTimeout(stijlNu, 0));
+  v.opruimen = () => pasStijlToe(S.start.inst);   /* niet opgeslagen? dan weer zoals het was */
+  const plaatsOk = bindPlaats(I);
+  bindDrukknoppen($("#inhoud"));
+  bindThemaKeuze($("#inhoud"), I, true);
+  $("#geluidproef").onclick = () => GELUID.speel("nieuws", {altijd:true, volume:waarde("geluid_volume")});
+  $("#welkomopnieuw").onclick = () => openSetup();
+  const fs = () => { $("#voorbeeld").style.fontSize = Math.round(I.tekstgrootte * 1.17) + "px"; };
+  fs();
+  $("#fsmin").onclick = () => { I.tekstgrootte = Math.max(12, I.tekstgrootte - 2); fs(); };
+  $("#fsplus").onclick = () => { I.tekstgrootte = Math.min(40, I.tekstgrootte + 2); fs(); };
+  const proefTekst = "Goedemorgen! Het is nu 09:45. Vandaag wordt het 8°, met 40% kans op regen. Feyenoord won gisteren met 2-1.";
+  $$("[data-stem]").forEach(b => b.addEventListener("click", () => { I.stem = b.dataset.stem; $$("[data-stem]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); }));
+  $$("[data-proefstem]").forEach(b => b.onclick = () => { const st = b.dataset.proefstem; S.start.inst.voorleessnelheid = waarde("voorleessnelheid"); leesVoor(proefTekst, {stem: st, snelheid: waarde("voorleessnelheid")}); });
+  let wisZeker = false;
+  $("#wis").onclick = async () => {
+    if (!wisZeker){ wisZeker = true; $("#wis").textContent = "Weet u het zeker? Klik nog een keer om te wissen"; return; }
+    await api("/api/wis", {}); $("#wis").textContent = "✓ Gewist"; wisZeker = false;
+  };
+  $("#opslaan2").onclick = () => opslaan();
+  $("#ochtendnu").onclick = () => ochtendCheck(true);
+  $("#meldprobleem").onclick = () => { S.start.inst.hulp_email = $("#hulpmail").value.trim(); probleemMelden(); };
+  $("#logmap").onclick = async () => { const r = await api("/api/logmap", {}).catch(() => ({ok:false})); if (!r.ok) toast("De map kon niet worden geopend"); };
+  if ($("#proefmelding")) $("#proefmelding").onclick = async () => { const r = await api("/api/testmelding", {}).catch(() => ({ok:false})); toast(r.ok ? "Er is een proefmelding gestuurd" : "Meldingen werken niet op deze computer"); };
+  if ($("#updatenu")) $("#updatenu").onclick = () => updateCheck(true);
+  $("#reset").onclick = () => dialoog("Instellingen terugzetten?", "<p>De letters, kleuren, onderwerpen en andere instellingen worden teruggezet. Uw woonplaats, interesses en bewaarde artikelen blijven bewaard.</p>",
+    [{t:"Annuleren"}, {t:"Ja, terugzetten", ic:"reset", hoofd:true, f: async () => { S.start = await api("/api/reset", {}); pasToe(); toast("De instellingen zijn teruggezet"); gaNaar("home"); }}]);
+  function waarde(sleutel){ const b = document.querySelector(`.keuzes[data-sleutel="${sleutel}"] [aria-pressed="true"]`); return b ? JSON.parse(b.dataset.waarde) : I[sleutel]; }
+  async function opslaan(){
+    if (!plaatsOk()){ toast("Kies eerst uw woonplaats uit de lijst"); $("#hoofd").scrollTop = 0; return; }
+    const druk = s => document.querySelector(`.schakel[data-sleutel="${s}"]`).getAttribute("aria-pressed") === "true";
+    await bewaarInst({woonplaats:I.woonplaats, provincie:I.provincie, lat:I.lat, lon:I.lon, omroep:$("#omroep").value,
+      tekstgrootte:I.tekstgrootte, afbeeldingen:druk("afbeeldingen"), hoog_contrast:druk("hoog_contrast"), uitslagen:druk("uitslagen"), ochtendoverzicht:druk("ochtendoverzicht"), meldingen:druk("meldingen"),
+      eenvoudig:druk("eenvoudig"), meescrollen:druk("meescrollen"), hulp_email:$("#hulpmail").value.trim(),
+      geluiden:druk("geluiden"), animaties:druk("animaties"), geluid_volume:waarde("geluid_volume"),
+      thema:I.thema, stem:I.stem, verversen_minuten:waarde("verversen_minuten"), voorleessnelheid:waarde("voorleessnelheid"),
+      accent:waarde("accent"), lettertype:waarde("lettertype"), regelafstand:waarde("regelafstand"), letterafstand:waarde("letterafstand"),
+      knoppen_groot:druk("knoppen_groot"), grote_cursor:druk("grote_cursor"), klok12:druk("klok12"),
+      regio_alleen_stad:druk("regio_alleen_stad"), home_carrousel:druk("home_carrousel"), home_inhetkort:druk("home_inhetkort"), home_interesses:druk("home_interesses"), home_snel:druk("home_snel"),
+      rubrieken:$$("[data-rub]").filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.rub)});
+    GELUID.speel("bewaar"); toast("De instellingen zijn opgeslagen");
+    gaNaar("home");
+  }
+};
+
+VIEWS.hulp = v => {
+  zetKop("Hulp", "Zo werkt de app");
+  inhoud(`<div class="paneel hulp"><ul>
+    <li><b>Voorpagina.</b> Bovenaan ziet u het belangrijkste nieuws met een grote foto. Met de pijlen bladert u verder. Klik op de foto om het bericht te lezen.</li>
+    <li><b>Onderwerpen.</b> Klik op een knop in de rij bovenaan, bijvoorbeeld Sport. Met ‘Menu’ linksboven ziet u alles op een rij.</li>
+    <li><b>Voor u.</b> Berichten die bij uw interesses passen. Onder elk artikel kunt u aangeven of u meer of minder van dat soort nieuws wilt.</li>
+    <li><b>Bewaren.</b> Klik in een artikel op ‘Bewaren’. U vindt het terug onder ‘Bewaard’, ook zonder internet.</li>
+    <li><b>Oud nieuws zoeken.</b> Klik bovenaan op ‘Zoeken’. Typ een woord, of kies een dag.</li>
+    <li><b>Voorlezen.</b> Klik op ‘Voorlezen’. Met ‘Stoppen’ onderaan stopt het voorlezen.</li>
+    <li><b>Grotere letters.</b> Open het menu en klik op A+. Bij Instellingen kiest u een lichte of donkere weergave, of de eenvoudige weergave met alleen grote knoppen.</li>
+    <li><b>Teletekst.</b> Typ een paginanummer met de grote cijfertoetsen, net als met de afstandsbediening.</li>
+    <li><b>Luisteren.</b> Luister live naar de radio, of laat de app het nieuws één voor één voorlezen.</li>
+    <li><b>Puzzels.</b> Elke dag een nieuwe sudoku en woordzoeker.</li>
+    <li><b>Delen.</b> Klik in een artikel op ‘Delen’ om het per e-mail naar familie of vrienden te sturen.</li>
+    <li><b>Terug.</b> Met de knop ‘Terug’ of de Esc-toets gaat u terug.</li>
+  </ul><p class="tijd">Nieuws van de NOS en de regionale omroepen. Het weer komt van Open-Meteo.</p></div>
+  <div class="paneel"><h2>Werkt er iets niet?</h2><p>Test alle onderdelen, of maak een rapport dat u naar een helper kunt sturen.</p>
+    <div class="rij"><button class="knop" type="button" data-ga="controle">${ic("vink")} Alle onderdelen testen</button><button class="knop hoofd" type="button" id="hulpprobleem">${ic("waarschuwing")} Probleem melden</button></div></div>`);
+  $("#hulpprobleem").onclick = probleemMelden;
+};
+
+__EXTRA_JS__
+__GELUID_JS__
+__BEWEGING_JS__
+__WELKOM_JS__
+__MEDIA_JS__
+__SPELLEN_JS__
+__SCHAAKLES_JS__
+__PATIENCE_JS__
+__RADAR_JS__
+__I18N_DATA__
+__I18N_JS__
+
+/* ---------------- Gebeurtenissen ---------------- */
+document.addEventListener("click", e => {
+  const del = e.target.closest("[data-verwijder]");
+  if (del){
+    e.stopPropagation();
+    const it = (S.lijsten.hoofd || [])[+del.dataset.verwijder];
+    if (it) api("/api/bewaar", {id: it.id, aan:false}).then(d => { S.start.menu = d.menu; renderMenu(); toast("Verwijderd uit Bewaard"); ga({soort:"bewaard"}, $("#hoofd").scrollTop); });
+    return;
+  }
+  const k = e.target.closest("#inhoud [data-i]");
+  if (k && !e.target.closest(".pijl,.stip")){ openArtikel(+k.dataset.i, S.lijsten[k.dataset.lijst || "hoofd"]); return; }
+  const g = e.target.closest("[data-ga]");
+  if (g){ gaNaar(g.dataset.ga); return; }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){ if ($("#lade").classList.contains("open")) lade(false); else if (S.view.soort === "artikel") terug(); else stopSpraak(); }
+  if (e.key === "Enter" && e.target.matches && e.target.matches("[data-i]") && e.target.tagName !== "BUTTON") e.target.click();
+});
+$("#menuknop").onclick = () => lade(true);
+$("#afsluitknop").onclick = vraagAfsluiten;
+$("#volledigknop").onclick = () => { lade(false); volledigScherm(false); };
+zetVolledigKnop();
+$("#ladedicht").onclick = () => lade(false);
+$("#ladescherm").onclick = () => lade(false);
+$("#weerknop").onclick = () => gaNaar(S.start.weer_kort.heeft ? "weer" : "instellingen");
+$("#kleiner").onclick = () => bewaarInst({tekstgrootte: S.start.inst.tekstgrootte - 2});
+$("#groter").onclick = () => bewaarInst({tekstgrootte: S.start.inst.tekstgrootte + 2});
+$("#contrastknop").onclick = () => bewaarInst({hoog_contrast: !S.start.inst.hoog_contrast});
+$("#hoofd").addEventListener("scroll", () => { $("#naarboven").hidden = $("#hoofd").scrollTop < 900; }, {passive:true});
+$("#naarboven").onclick = () => { $("#hoofd").scrollTo({top:0, behavior: animatiesAan() ? "smooth" : "auto"}); };
+horizontaalWiel($("#pillen"));
+$("#pillen").addEventListener("scroll", pijltjes, {passive:true});
+window.addEventListener("resize", pijltjes);
+$("#pilLinks").onclick = () => { $("#pillen").scrollLeft -= 320; };
+$("#pilRechts").onclick = () => { $("#pillen").scrollLeft += 320; };
+
+async function statusNu(){
+  try {
+    const s = await api("/api/status");
+    systeemThema(s.systeem_donker);
+    S.start.weer_kort = s.weer_kort; zetWeerknop(); zetOnline(s); zetTicker(s.laatste); zetTellers(s.tellers);
+    if (s.versie !== S.versie){ S.versie = s.versie; if (S.view.soort === "rubriek") laadRubriek(S.view, false, true); }
+  } catch(e){}
+}
+setInterval(statusNu, 30000);
+window.addEventListener("online", async () => { zetOnline(await api("/api/verbinding", {}).catch(() => ({online:false}))); });
+
+/* ---------------- Start ---------------- */
+(async function(){
+  klok(); setInterval(klok, 10000);
+  try { S.start = await api("/api/start"); }
+  catch(e){ opstartKlaar(); inhoud(`<div class="leeg"><h2>De app kon niet starten</h2><p>${esc(e.message)}</p></div>`); return; }
+  S.versie = S.start.versie;
+  try { i18nStart(S.start.inst.taal || "nl"); } catch(e){ console.warn(e); }
+  if (S.start.systeem_donker != null) S.sysDonker = S.start.systeem_donker;
+  pasToe();
+  statusNu();
+  if (S.start.inst.eerste_start){ gaNaar("home"); opstartKlaar(openSetup); }
+  else { gaNaar("home"); opstartKlaar(() => setTimeout(() => ochtendCheck(false), 900)); }
+  if (S.start.update_ingesteld) setTimeout(() => updateCheck(false), 8000);
+})();
+</script>
+</body>
+</html>
