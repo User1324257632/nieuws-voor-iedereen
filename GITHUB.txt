@@ -1,0 +1,122 @@
+NIEUWS VOOR IEDEREEN OP GITHUB ZETTEN
+=====================================
+
+Met GitHub kunt u de app gratis online zetten. Anderen downloaden hem daar,
+en de app meldt zelf wanneer er een nieuwe versie is. Hieronder staat het stap
+voor stap. De eerste keer kost het ongeveer een half uur; daarna gaat een
+nieuwe versie in een paar minuten.
+
+
+1. EEN ACCOUNT MAKEN
+--------------------
+- Ga naar https://github.com en klik op "Sign up".
+- Kies een gebruikersnaam (bijvoorbeeld: jansen). Die heeft u straks nodig.
+
+
+2. EEN PROJECT (REPOSITORY) AANMAKEN
+-----------------------------------
+- Klik rechtsboven op "+" en dan op "New repository".
+- Repository name: nieuws-voor-iedereen
+- Kies "Public". Dat is nodig: de updatecontrole in de app werkt alleen
+  bij een openbaar project.
+- Zet een vinkje bij "Add a README file" en klik op "Create repository".
+
+
+3. DE BRONBESTANDEN UPLOADEN
+----------------------------
+- Klik in uw project op "Add file" en dan op "Upload files".
+- Sleep de bestanden uit de map "bron" (uit de zip) in het venster, en ook
+  maak_exe.bat, installer.iss, LEESMIJ.txt en logo.ico.
+- Onderaan staat "Commit changes": klik erop. Klaar, de broncode staat online.
+
+  Tip: wilt u vaker iets bijwerken, installeer dan GitHub Desktop
+  (https://desktop.github.com). Dan sleept u voortaan gewoon een map en
+  klikt u op "Push".
+
+
+4. DE APP VERTELLEN WAAR HIJ MOET KIJKEN
+----------------------------------------
+- Open bron\extra.py met Kladblok.
+- Zoek de regel:        UPDATE_GITHUB = ""
+- Maak daarvan:         UPDATE_GITHUB = "jansen/nieuws-voor-iedereen"
+  (uw eigen gebruikersnaam en projectnaam, met een schuine streep ertussen)
+- Sla op. Dubbelklik daarna in de map bron op bouw.py (of typ:
+  python bouw.py). Er staat dan een nieuwe nieuws_app.py klaar.
+- Zet die nieuwe nieuws_app.py naast maak_exe.bat en dubbelklik op
+  maak_exe.bat. Heeft u Inno Setup geïnstalleerd, dan krijgt u in de map
+  "dist" het bestand NieuwsVoorIedereen-setup.exe.
+
+
+5. EEN VERSIE PUBLICEREN (EEN "RELEASE")
+---------------------------------------
+- Ga op GitHub naar uw project en klik rechts op "Releases", dan op
+  "Draft a new release" (of "Create a new release").
+- Bij "Choose a tag" typt u het versienummer met een v ervoor, precies zoals
+  in kop.py staat. Voor deze versie: v10.1. Klik op "Create new tag".
+- Release title: bijvoorbeeld "Versie 10.1".
+- In het grote vak schrijft u kort wat er nieuw is. Dat ziet de gebruiker in
+  de melding "Er is een nieuwe versie".
+- Sleep NieuwsVoorIedereen-setup.exe naar het vak "Attach binaries".
+  Belangrijk: de naam moet eindigen op setup.exe. Dan installeert de app de
+  update vanzelf. Zet u er alleen een gewone .exe of een .zip bij, dan opent
+  de app bij een update de downloadpagina, zodat de gebruiker het zelf doet.
+- Klik op "Publish release".
+
+
+6. DE APP DELEN
+---------------
+- Stuur mensen de link naar uw releases:
+  https://github.com/jansen/nieuws-voor-iedereen/releases/latest
+- Daar klikken ze op NieuwsVoorIedereen-setup.exe om te downloaden.
+- Windows kan waarschuwen: "Windows heeft uw pc beschermd" of "onbekende
+  uitgever". Dat komt doordat de app niet met een (duur) certificaat is
+  ondertekend; het is niet gevaarlijk. Klik op "Meer info" en dan op
+  "Toch uitvoeren". Vertel dit van tevoren aan de mensen die de app krijgen.
+
+
+7. EEN NIEUWE VERSIE UITBRENGEN
+-------------------------------
+1. Pas de code aan (of laat dat doen).
+2. Verhoog het versienummer in bron\kop.py (bijvoorbeeld VERSIE = "10.2") en in
+   installer.iss (#define AppVersie "10.2").
+3. python bouw.py, dan maak_exe.bat.
+4. Upload de gewijzigde bronbestanden (stap 3).
+5. Maak een nieuwe release met tag v10.2 en de nieuwe setup.exe (stap 5).
+
+Iedereen die de app gebruikt, krijgt binnen een paar seconden na het opstarten
+de melding "Er is een nieuwe versie" met de knop "Nu bijwerken". Bij
+Instellingen kunnen ze ook zelf op "Controleren op een nieuwe versie" klikken.
+
+
+GOED OM TE WETEN
+----------------
+- De app vraagt GitHub alleen om het nummer van de nieuwste versie; er wordt
+  niets over de gebruiker verstuurd.
+- GitHub staat ongeveer 60 controles per uur per internetadres toe. Voor
+  een huishouden is dat ruim voldoende.
+- Zet nooit wachtwoorden of persoonlijke gegevens in het project: een
+  openbaar project kan iedereen bekijken.
+
+
+SNEL OVERZICHT: DEZE VERSIE (10.1) ONLINE ZETTEN
+================================================
+U bent al ingelogd op GitHub. Doe dit in uw browser (Opera is prima):
+
+ 1. Pak NieuwsVoorIedereen-10.1.zip uit, bijvoorbeeld op het bureaublad.
+ 2. Ga naar https://github.com/new
+    Naam: nieuws-voor-iedereen, kies "Public", vink "Add a README file" aan,
+    klik op "Create repository".
+ 3. Klik op "Add file" > "Upload files". Sleep de HELE map "bron" in het
+    venster (de map zelf, dan blijft hij een map), plus maak_exe.bat,
+    installer.iss, LEESMIJ.txt, GITHUB.txt, logo.ico en de map "logo".
+    Wacht tot alles geladen is en klik op "Commit changes".
+ 4. Open bron\extra.py in Kladblok, zet uw naam bij UPDATE_GITHUB
+    (zie stap 4 hierboven), sla op en dubbelklik op bron\bouw.py.
+ 5. Zet de nieuwe nieuws_app.py naast maak_exe.bat en dubbelklik op
+    maak_exe.bat. In de map "dist" staat dan NieuwsVoorIedereen-setup.exe.
+ 6. Upload ook de gewijzigde bron\extra.py nog even (zoals in punt 3).
+ 7. Ga naar https://github.com/UWNAAM/nieuws-voor-iedereen/releases/new
+    Tag: v10.1, titel: Versie 10.1, sleep NieuwsVoorIedereen-setup.exe in
+    het vak onderaan en klik op "Publish release".
+ 8. Klaar. De downloadlink voor anderen is:
+    https://github.com/UWNAAM/nieuws-voor-iedereen/releases/latest
