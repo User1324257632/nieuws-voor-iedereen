@@ -11,7 +11,7 @@ UPDATE_URL = ""
 # Of makkelijker: zet de app op GitHub en vul hier "gebruikersnaam/projectnaam" in, bijvoorbeeld
 # UPDATE_GITHUB = "jansen/nieuws-voor-iedereen". De app kijkt dan bij de nieuwste 'Release' op GitHub.
 # Zie GITHUB.txt voor de uitleg stap voor stap.
-UPDATE_GITHUB = ""
+UPDATE_GITHUB = "User1324257632"
 
 
 def _github_release(repo):
