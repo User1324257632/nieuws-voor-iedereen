@@ -50,6 +50,16 @@ en pas versie.json aan. De app vraagt dan zelf of hij mag bijwerken.
      binnen een halve minuut vanzelf.
   d. Gaat er iets mis? Instellingen > "Probleem melden" > "Op het bureaublad
      zetten". Stuur dat rapport naar mij (of plak het in de chat).
+  r. Nieuw in 10.2:
+     - Instellingen in vijf onderwerpen (links een knop per onderwerp).
+     - Weerwaarschuwingen helemaal in de gekozen taal, ook in de meldingen
+       van Windows (Code orange / Warnstufe Orange / Vigilance orange).
+     - Welkomstscherm: extra stappen voor kleur, lettertype en de voorpagina.
+     - Na een update laat de app zien wat er nieuw is. Onderaan bij
+       Instellingen staat het versienummer en de knop "Wat is er nieuw?".
+       Nieuwe versie? Zet een paar zinnen bij WAT_NIEUW bovenaan in
+       bron\extra.js. Vergeet u dat, dan toont de app de tekst die u bij de
+       release op GitHub schreef.
   q. Nieuw in 10.1:
      - Standaard in het Engels (Verenigd Koninkrijk); kies rechtsboven in het
        welkomstscherm of bij Instellingen een andere taal en een ander land,

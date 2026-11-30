@@ -263,7 +263,7 @@ document.addEventListener("keydown", e => {
 /* ---------------- Waarschuwingen ---------------- */
 function waarschuwingBanner(lijst){
   if (!lijst || !lijst.length) return "";
-  return `<div class="waarschuwingen">${lijst.slice(0, 3).map(w => `<div class="wsch wsch-${esc(w.niveau)}" role="alert">${ic("waarschuwing")}<span>${esc(w.tekst)}</span></div>`).join("")}</div>`;
+  return `<div class="waarschuwingen">${lijst.slice(0, 3).map(w => `<div class="wsch wsch-${esc(w.niveau)}" role="alert">${ic("waarschuwing")}<span class="notrans">${esc(w.tekst)}</span></div>`).join("")}</div>`;
 }
 
 /* ---------------- Dialoogvenster ---------------- */
@@ -322,6 +322,39 @@ async function ochtendCheck(altijd){
   el.addEventListener("keydown", e => { if (e.key === "Escape"){ e.stopPropagation(); sluit(); } });
 }
 
+/* ---------------- Wat is er nieuw ---------------- */
+/* Bij elke nieuwe versie hier een paar korte zinnen toevoegen (nieuwste bovenaan). Staat een versie er niet in,
+   dan toont de app de tekst die u bij de release op GitHub schreef. */
+const WAT_NIEUW = {
+  "10.2": ["De instellingen zijn verdeeld in vijf onderwerpen. Klik bovenaan op een onderwerp.",
+           "Weerwaarschuwingen staan nu helemaal in uw eigen taal, ook in de meldingen van Windows.",
+           "Bij de eerste start kunt u meteen uw kleur, lettertype en de voorpagina kiezen.",
+           "Na een update ziet u wat er nieuw is. Onderaan bij Instellingen staat welke versie u heeft."],
+  "10.1": ["Regenradar voor elk land.", "Nieuws uit uw eigen stad staat bovenaan bij ‘Dichtbij huis’.",
+           "Uw eigen stijl: kleur, lettertype, ruimte en grotere knoppen.", "Voetbal live staat altijd in de onderbalk."],
+};
+function versieGetal(v){ return String(v || "0").split(".").map(n => parseInt(n, 10) || 0).reduce((a, n, i) => a + n * Math.pow(1000, 2 - i), 0); }
+/* handmatig = via de knop bij Instellingen. Geeft true terug als er iets getoond wordt. */
+function watIsNieuw(handmatig){
+  const I = S.start.inst, nu = S.start.versie_app;
+  if (!handmatig){
+    if (I.gezien_versie === nu) return false;
+    api("/api/instellingen", {gezien_versie: nu}).then(r => { if (r && r.inst) S.start.inst = r.inst; else I.gezien_versie = nu; }).catch(() => {});
+    if (!I.gezien_versie && I.eerste_start) return false;   /* nieuwe gebruiker: krijgt de rondleiding */
+  }
+  const vanaf = handmatig ? 0 : versieGetal(I.gezien_versie || "10.0");
+  const versies = Object.keys(WAT_NIEUW).filter(v => versieGetal(v) > vanaf && versieGetal(v) <= versieGetal(nu)).sort((a, b) => versieGetal(b) - versieGetal(a)).slice(0, 3);
+  const notities = (I.update_notities && I.update_notities.versie === nu && !WAT_NIEUW[nu]) ? I.update_notities.tekst : "";
+  if (!versies.length && !notities){ if (handmatig) toast(t("U heeft versie") + " " + nu); return false; }
+  const html = `<div class="watnieuw">${notities ? `<div class="wnversie"><h3 class="notrans">${esc(t("Versie"))} ${esc(nu)}</h3><p class="wnnotities">${esc(notities)}</p></div>` : ""}
+    ${versies.map(v => `<div class="wnversie"><h3 class="notrans">${esc(t("Versie"))} ${esc(v)}</h3><ul>${WAT_NIEUW[v].map(r => `<li>${ic("vink")}<span>${esc(r)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
+  GELUID.speel("klaar");
+  dialoog(handmatig ? "Wat is er nieuw?" : "De app is bijgewerkt", (handmatig ? "" : `<p>${esc(t("U heeft nu versie"))} <b class="notrans">${esc(nu)}</b>. ${esc(t("Dit is er veranderd:"))}</p>`) + html,
+    [{t:"Voorlezen", ic:"luid", f:() => { leesVoor([...document.querySelectorAll(".watnieuw li span, .wnnotities")].map(e => e.textContent).join(" ")); return false; }},
+     {t:"Fijn, verder", ic:"vink", hoofd:true, f:() => stopSpraak()}]);
+  return true;
+}
+
 /* ---------------- Updates ---------------- */
 async function updateCheck(handmatig){
   const d = await api("/api/update").catch(() => null);
@@ -330,7 +363,7 @@ async function updateCheck(handmatig){
   if (d.fout){ if (handmatig) toast("Kon niet controleren op updates. Is er internet?"); return; }
   if (!d.nieuw){ if (handmatig) toast(`U heeft de nieuwste versie (${d.versie})`); return; }
   dialoog("Er is een nieuwe versie", `<p>Versie ${esc(d.nieuwe_versie)} is beschikbaar. U heeft nu versie ${esc(d.versie)}.</p>${d.notities ? `<p class="tijd">${esc(d.notities)}</p>` : ""}<p>Het bijwerken gaat vanzelf. De app sluit even en start daarna opnieuw.</p>`,
-    [{t:"Later"}, {t:"Nu bijwerken", ic:"download", hoofd:true, f: async () => { toast("De nieuwe versie wordt gedownload…"); const r = await api("/api/bijwerken", {}).catch(() => ({ok:false})); if (!r.ok) toast("Bijwerken lukte niet"); else if (r.pagina) toast("De downloadpagina is geopend. Download daar de nieuwe versie."); }}]);
+    [{t:"Later"}, {t:"Nu bijwerken", ic:"download", hoofd:true, f: async () => { toast("De nieuwe versie wordt gedownload…"); api("/api/instellingen", {update_notities:{versie:d.nieuwe_versie, tekst:String(d.notities || "").slice(0, 1500)}}).catch(() => {}); const r = await api("/api/bijwerken", {}).catch(() => ({ok:false})); if (!r.ok) toast("Bijwerken lukte niet"); else if (r.pagina) toast("De downloadpagina is geopend. Download daar de nieuwe versie."); }}]);
 }
 
 /* ---------------- Puzzels ---------------- */

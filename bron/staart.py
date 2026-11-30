@@ -705,6 +705,9 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
             elif isinstance(standaard, list):
                 if isinstance(v, list):
                     nieuw[k] = [str(x) for x in v][:50]
+            elif isinstance(standaard, dict):
+                if isinstance(v, dict):
+                    nieuw[k] = {"versie": str(v.get("versie", ""))[:20], "tekst": str(v.get("tekst", ""))[:1500]}
             elif isinstance(v, str) or v is None:
                 nieuw[k] = (v or "")[:300]
         nieuw["tekstgrootte"] = max(12, min(40, nieuw["tekstgrootte"]))

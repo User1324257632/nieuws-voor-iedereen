@@ -106,6 +106,65 @@ GEBIED_NL = {
 }
 NIVEAU = {"geel": 1, "oranje": 2, "rood": 3}
 
+# Weerwaarschuwingen in de taal van de app (ook voor de meldingen van Windows, die de vertaler in het scherm niet ziet)
+WSCH_TAAL = {
+    "nl": {"niveau": {"geel": "Code geel", "oranje": "Code oranje", "rood": "Code rood"},
+           "in": "{s} in {g}", "vanaf": ", vanaf {t}", "tot": ", tot {t}", "vandaag": "vandaag", "morgen": "morgen",
+           "dagen": ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"], "soort": {}},
+    "en": {"niveau": {"geel": "Code yellow", "oranje": "Code orange", "rood": "Code red"},
+           "in": "{s} in {g}", "vanaf": ", from {t}", "tot": ", until {t}", "vandaag": "today", "morgen": "tomorrow",
+           "dagen": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+           "soort": {"wind": "strong wind", "thunderstorm": "thunderstorms", "thunderstorms": "thunderstorms", "rain": "heavy rain",
+                     "snowice": "snow and ice", "snow": "snow", "ice": "ice", "fog": "dense fog", "hightemperature": "heat",
+                     "lowtemperature": "severe cold", "coastalevent": "high water on the coast", "flooding": "flooding",
+                     "rainflood": "flooding from rain", "forestfire": "wildfire risk"}},
+    "de": {"niveau": {"geel": "Warnstufe Gelb", "oranje": "Warnstufe Orange", "rood": "Warnstufe Rot"},
+           "in": "{s} ({g})", "vanaf": ", ab {t}", "tot": ", bis {t}", "vandaag": "heute", "morgen": "morgen",
+           "dagen": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+           "soort": {"wind": "Sturm", "thunderstorm": "Gewitter", "thunderstorms": "Gewitter", "rain": "Starkregen",
+                     "snowice": "Schnee und Glätte", "snow": "Schnee", "ice": "Glätte", "fog": "dichter Nebel", "hightemperature": "Hitze",
+                     "lowtemperature": "strenge Kälte", "coastalevent": "Sturmflut an der Küste", "flooding": "Hochwasser",
+                     "rainflood": "Überschwemmung durch Regen", "forestfire": "Waldbrandgefahr"}},
+    "fr": {"niveau": {"geel": "Vigilance jaune", "oranje": "Vigilance orange", "rood": "Vigilance rouge"},
+           "sep": " : ", "in": "{s} ({g})", "vanaf": ", à partir de {t}", "tot": ", jusqu’à {t}", "vandaag": "aujourd’hui", "morgen": "demain",
+           "dagen": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+           "soort": {"wind": "vent violent", "thunderstorm": "orages", "thunderstorms": "orages", "rain": "fortes pluies",
+                     "snowice": "neige et verglas", "snow": "neige", "ice": "verglas", "fog": "brouillard dense", "hightemperature": "canicule",
+                     "lowtemperature": "grand froid", "coastalevent": "vagues-submersion", "flooding": "inondations",
+                     "rainflood": "pluie-inondation", "forestfire": "risque de feux de forêt"}},
+}
+MELD_TAAL = {
+    "Weerwaarschuwing": {"en": "Weather warning", "de": "Wetterwarnung", "fr": "Alerte météo"},
+    "Nieuws over {0}": {"en": "News about {0}", "de": "Nachrichten über {0}", "fr": "Actualités sur {0}"},
+    "Nieuws voor u": {"en": "News for you", "de": "Nachrichten für Sie", "fr": "Actualités pour vous"},
+}
+
+
+def meld_tekst(nl, taal, *waarden):
+    s = MELD_TAAL.get(nl, {}).get(taal, nl)
+    for i, w in enumerate(waarden):
+        s = s.replace("{%d}" % i, str(w))
+    return s
+
+
+def waarschuwing_tekst(w, taal="nl"):
+    """Maakt de zin van een weerwaarschuwing in de gekozen taal, met 'vandaag'/'morgen' van dit moment."""
+    T = WSCH_TAAL.get(taal) or WSCH_TAAL["nl"]
+    soort = T["soort"].get(w.get("soort_sleutel", ""), w["soort"]) if taal != "nl" else w["soort"]
+
+    def wanneer(iso):
+        d = datetime.fromisoformat(iso)
+        nu = datetime.now(d.tzinfo)
+        dag = (T["vandaag"] if d.date() == nu.date() else T["morgen"] if d.date() == (nu + timedelta(days=1)).date()
+               else T["dagen"][d.weekday()])
+        return f"{dag} {d:%H:%M}"
+    tekst = T["niveau"][w["niveau"]] + T.get("sep", ": ") + (T["in"].format(s=soort, g=w["gebied"]) if w.get("gebied") else soort)
+    if w.get("begin"):
+        tekst += T["vanaf"].format(t=wanneer(w["begin"]))
+    if w.get("eind"):
+        tekst += T["tot"].format(t=wanneer(w["eind"]))
+    return tekst + "."
+
 
 def _in_veelhoek(lat, lon, punten):
     binnen = False
@@ -182,12 +241,8 @@ def haal_waarschuwingen(provincie="", lat=None, lon=None):
         if sleutel in gezien:
             continue
         gezien.add(sleutel)
-        tekst = f"Code {niveau}: {soort}" + (f" in {gebied}" if gebied else "")
-        if begin and begin > nu:
-            tekst += f", vanaf {tijd_tekst(begin)}"
-        if eind:
-            tekst += f", tot {tijd_tekst(eind)}"
-        uit.append({"niveau": niveau, "soort": soort, "gebied": gebied, "tekst": tekst + ".",
+        uit.append({"niveau": niveau, "soort": soort, "soort_sleutel": _sleutel(soort_en), "gebied": gebied,
+                    "begin": begin.isoformat() if begin and begin > nu else "", "eind": eind.isoformat() if eind else "",
                     "sleutel": "|".join(sleutel)})
     uit.sort(key=lambda w: -NIVEAU[w["niveau"]])
     return uit[:8]
@@ -298,7 +353,14 @@ class ExtraMixin:
                 self.bron("waarsch", "Weerwaarschuwingen", True, f"{len(lijst)} waarschuwing(en)")
             except Exception as e:
                 self.bron("waarsch", "Weerwaarschuwingen", False, e)
-        return lijst
+        taal = self.inst.get("taal", "nl")
+        uit = []
+        for w in lijst:
+            try:
+                uit.append({**w, "tekst": waarschuwing_tekst(w, taal)})
+            except Exception:
+                LOG.exception("Waarschuwing kon niet als tekst")
+        return uit
 
     def api_radar(self, q, b):
         """Regenradar voor elk land (RainViewer): de beschikbare beelden van de afgelopen twee uur."""
@@ -386,7 +448,7 @@ class ExtraMixin:
             if k not in self.gemeld:
                 self.gemeld.add(k)
                 if w["niveau"] in ("oranje", "rood") or self.inst.get("lat") is not None:
-                    meld("Weerwaarschuwing", w["tekst"])
+                    meld(meld_tekst("Weerwaarschuwing", self.inst.get("taal", "nl")), w["tekst"])
         plaats = self._plaats()
         themas = self.aanbeveler.themas(self.inst)
         for it in nieuw_lijst:
@@ -396,9 +458,9 @@ class ExtraMixin:
             lokaal = plaats and (plaats[1].search(it["titel"]) or plaats[1].search((it.get("tekst") or "")[:600]))
             score, _ = self.aanbeveler.score(it, themas, None)
             if lokaal:
-                meld(f"Nieuws over {plaats[0]}", it["titel"])
+                meld(meld_tekst("Nieuws over {0}", self.inst.get("taal", "nl"), plaats[0]), it["titel"])
             elif score >= 9:
-                meld("Nieuws voor u", it["titel"])
+                meld(meld_tekst("Nieuws voor u", self.inst.get("taal", "nl")), it["titel"])
 
     def api_testmelding(self, q, b):
         return {"ok": toon_windows_melding(APP_NAAM, "Zo ziet een melding eruit.")}

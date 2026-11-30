@@ -104,9 +104,9 @@ body.anim .su-stap.actief .su-inhoud{animation:opkomen .6s .18s var(--zacht) bot
 .su-optie-ic .ic{width:1.8rem;height:1.8rem}
 .su-optie[aria-pressed="true"] .su-optie-ic{background:var(--polder);color:var(--opaccent)}
 .su-aanuit{font-style:normal;font-weight:800;font-size:.85rem;margin-top:.3rem;padding:.15rem .8rem;border-radius:999px;background:var(--lijn);color:var(--grijs)}
-.su-aanuit::after{content:"Uit"}
+.su-aanuit::after{content:attr(data-uit)}
 .su-optie[aria-pressed="true"] .su-aanuit{background:var(--polder);color:var(--opaccent)}
-.su-optie[aria-pressed="true"] .su-aanuit::after{content:"Aan"}
+.su-optie[aria-pressed="true"] .su-aanuit::after{content:attr(data-aan)}
 body.anim .su-optie[aria-pressed="true"] .su-optie-ic{animation:pop .45s var(--veer)}
 
 /* Klaar */
@@ -149,3 +149,11 @@ body.taalwissel{cursor:progress;opacity:.6;transition:opacity .2s}
 body.anim .su-taalpaneel:not([hidden]){animation:pop .25s var(--veer)}
 .su-taalpaneel .keuzes{display:grid;grid-template-columns:1fr 1fr;width:100%}
 .su-taalpaneel .keuzes button{justify-content:flex-start}
+.su-opties.su-opties3{grid-template-columns:repeat(3,1fr);width:min(48rem,100%)}
+.su-opties3{gap:.7rem}
+.su-opties3 .su-optie{padding:.75rem .7rem .7rem;gap:.2rem;font-size:.95rem}
+.su-opties3 .su-optie-ic{width:2.6rem;height:2.6rem;margin-bottom:.1rem}
+.su-opties3 .su-optie-ic svg{width:1.3rem;height:1.3rem}
+.su-taalhoek[hidden]{display:none}
+@media (max-width:900px){.su-opties.su-opties3{grid-template-columns:1fr 1fr}}
+@media (max-height:900px){.su-opties3 .su-optie > span:not(.su-optie-ic){display:none}}

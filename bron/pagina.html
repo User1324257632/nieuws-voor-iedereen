@@ -1010,55 +1010,69 @@ VIEWS.instellingen = v => {
   zetKop("Instellingen", "Pas de app aan zoals u het prettig vindt.", [{t:"Opslaan", ic:"vink", f:() => opslaan(), hoofd:true}]);
   const schakel = (sleutel, tekst) => `<button class="schakel" type="button" data-sleutel="${sleutel}" aria-pressed="${!!I[sleutel]}">${esc(tekst)}</button>`;
   const keuzes = (sleutel, opties) => `<div class="keuzes" data-sleutel="${sleutel}">${opties.map(o => `<button type="button" data-waarde='${JSON.stringify(o[0])}' aria-pressed="${I[sleutel] === o[0]}">${esc(o[1])}</button>`).join("")}</div>`;
-  inhoud(`
-    <div class="paneel" id="taalpaneel"><h2>Taal en land</h2><p>De taal van de app, en uit welk land het nieuws, de radio en de tv komen.</p>${taalLandHTML(I)}</div>
-    <div class="paneel"><h2>Uw woonplaats</h2><p>Voor het nieuws dichtbij huis en het weer. Nieuws uit uw eigen stad staat altijd bovenaan.</p>${plaatsBlok(I)}
+  const CATS = [["taal", "pin", "Taal en woonplaats"], ["uiterlijk", "half", "Uiterlijk en letters"], ["nieuws", "krant", "Nieuws en voorpagina"],
+    ["geluid", "luid", "Geluid en voorlezen"], ["hulp", "hulp", "Hulp en over de app"]];
+  inhoud(`<div class="instindeling"><nav class="instnav" aria-label="Categorieën">${CATS.map(([id, icoon, naam]) => `<button type="button" data-instcat="${id}">${ic(icoon)}<span>${esc(naam)}</span></button>`).join("")}</nav>
+    <div class="instpanelen">
+    <div class="paneel" data-cat="taal" id="taalpaneel"><h2>Taal en land</h2><p>De taal van de app, en uit welk land het nieuws, de radio en de tv komen.</p>${taalLandHTML(I)}</div>
+    <div class="paneel" data-cat="taal"><h2>Uw woonplaats</h2><p>Voor het nieuws dichtbij huis en het weer. Nieuws uit uw eigen stad staat altijd bovenaan.</p>${plaatsBlok(I)}
       <div class="schakels" style="margin-top:1rem">${schakel("regio_alleen_stad", "Alleen nieuws uit mijn eigen stad (niet uit de rest van de regio)")}</div></div>
-    <div class="paneel"><h2>Licht of donker</h2><p>Kies wat voor u het prettigst leest. U ziet het meteen. ‘Automatisch’ volgt de instelling van Windows.</p>${themaKeuzeHTML(I.thema || "auto")}
+    <div class="paneel" data-cat="uiterlijk"><h2>Licht of donker</h2><p>Kies wat voor u het prettigst leest. U ziet het meteen. ‘Automatisch’ volgt de instelling van Windows.</p>${themaKeuzeHTML(I.thema || "auto")}
       <div class="schakels" style="margin-top:1rem">${schakel("hoog_contrast", "Hoog contrast: gele letters op zwart")}${schakel("afbeeldingen", "Foto's tonen")}${schakel("uitslagen", "Voetbaluitslagen op de voorpagina")}${schakel("eenvoudig", "Eenvoudige weergave: alleen grote knoppen")}</div></div>
-    <div class="paneel" id="stijlpaneel"><h2>Uw eigen stijl</h2><p>Maak de app zoals u hem het prettigst vindt. U ziet het meteen.</p>
+    <div class="paneel" data-cat="uiterlijk"><h2>Grootte van de letters</h2><p>U kunt dit ook altijd in het menu veranderen met A− en A+.</p>
+      <div class="rij"><button class="knop" type="button" id="fsmin">A− Kleiner</button><button class="knop" type="button" id="fsplus">A+ Groter</button>
+      <span id="voorbeeld" style="font-family:var(--lees)">Zo ziet de tekst eruit.</span></div></div>
+    <div class="paneel" data-cat="uiterlijk" id="stijlpaneel"><h2>Uw eigen stijl</h2><p>Maak de app zoals u hem het prettigst vindt. U ziet het meteen.</p>
       <p class="instlabel">Kleur</p>${keuzes("accent", [["blauw", "Blauw"], ["groen", "Groen"], ["paars", "Paars"], ["rood", "Rood"], ["grijs", "Grijs"]])}
       <p class="instlabel">Lettertype</p>${keuzes("lettertype", [["standaard", "Standaard"], ["duidelijk", "Extra duidelijk"], ["klassiek", "Klassiek"]])}
       <p class="instlabel">Ruimte tussen de regels</p>${keuzes("regelafstand", [["normaal", "Normaal"], ["ruim", "Ruim"], ["extra", "Extra ruim"]])}
       <p class="instlabel">Ruimte tussen de letters</p>${keuzes("letterafstand", [["normaal", "Normaal"], ["ruim", "Ruim"]])}
       <div class="schakels" style="margin-top:1.1rem">${schakel("knoppen_groot", "Grotere knoppen")}${schakel("grote_cursor", "Grote muisaanwijzer")}${schakel("klok12", "Klok met AM en PM (12 uur)")}</div></div>
-    <div class="paneel"><h2>Op de voorpagina</h2><p>Kies wat u op de voorpagina wilt zien.</p>
+    <div class="paneel" data-cat="nieuws"><h2>Op de voorpagina</h2><p>Kies wat u op de voorpagina wilt zien.</p>
       <div class="schakels">${schakel("home_carrousel", "Grote foto’s bovenaan")}${schakel("home_inhetkort", "‘In het kort’")}${schakel("home_interesses", "‘Uw interesses’")}${schakel("home_snel", "Snelknoppen (voetbal, radio, spellen)")}</div></div>
-    <div class="paneel"><h2>Geluiden en beweging</h2><p>Zachte geluidjes als u ergens op klikt, en vloeiende overgangen tussen de schermen.</p>
+    <div class="paneel" data-cat="geluid"><h2>Geluiden en beweging</h2><p>Zachte geluidjes als u ergens op klikt, en vloeiende overgangen tussen de schermen.</p>
       <div class="schakels">${schakel("geluiden", "Geluidjes laten horen")}${schakel("animaties", "Bewegingen en vloeiende overgangen")}</div>
       <p style="margin:1.1rem 0 .5rem;font-weight:600">Hoe hard?</p><div class="rij">${keuzes("geluid_volume", [["zacht", "Zacht"], ["normaal", "Normaal"], ["luid", "Luid"]])}
       <button class="knop" type="button" id="geluidproef">${ic("noot")} Laat horen</button></div></div>
-    <div class="paneel"><h2>Grootte van de letters</h2><p>U kunt dit ook altijd in het menu veranderen met A− en A+.</p>
-      <div class="rij"><button class="knop" type="button" id="fsmin">A− Kleiner</button><button class="knop" type="button" id="fsplus">A+ Groter</button>
-      <span id="voorbeeld" style="font-family:var(--lees)">Zo ziet de tekst eruit.</span></div></div>
-    <div class="paneel"><h2>Regionale omroep</h2><p>Meestal kiest de app deze vanzelf.</p>
+    <div class="paneel" data-cat="taal"><h2>Regionale omroep</h2><p>Meestal kiest de app deze vanzelf.</p>
       <select class="veld" id="omroep">${S.start.omroepen.map(o => `<option value="${esc(o.id)}"${o.id === I.omroep ? " selected" : ""}>${esc(o.naam)}</option>`).join("")}</select></div>
-    <div class="paneel"><h2>Onderwerpen</h2><p>Kies welke onderwerpen bovenaan en in het menu staan.</p>
+    <div class="paneel" data-cat="nieuws"><h2>Onderwerpen</h2><p>Kies welke onderwerpen bovenaan en in het menu staan.</p>
       <div class="schakels">${S.start.rubrieken.map(r => `<button class="schakel" type="button" data-rub="${esc(r.id)}" aria-pressed="${(I.rubrieken || []).includes(r.id)}">${esc(r.naam)}</button>`).join("")}</div></div>
-    <div class="paneel"><h2>Uw interesses</h2><p>Hiermee kiest de app de berichten bij ‘Voor u’.</p><button class="knop" type="button" data-ga="interesses">${ic("hart")} Interesses kiezen</button></div>
-    <div class="paneel"><h2>Ochtendoverzicht en meldingen</h2><p>‘s Ochtends ziet u eerst een kort overzicht. Bij weeralarm of nieuws over uw woonplaats krijgt u een melding op het scherm.</p>
+    <div class="paneel" data-cat="nieuws"><h2>Uw interesses</h2><p>Hiermee kiest de app de berichten bij ‘Voor u’.</p><button class="knop" type="button" data-ga="interesses">${ic("hart")} Interesses kiezen</button></div>
+    <div class="paneel" data-cat="nieuws"><h2>Ochtendoverzicht en meldingen</h2><p>‘s Ochtends ziet u eerst een kort overzicht. Bij weeralarm of nieuws over uw woonplaats krijgt u een melding op het scherm.</p>
       <div class="schakels">${schakel("ochtendoverzicht", "Ochtendoverzicht laten zien")}${schakel("meldingen", "Meldingen bij belangrijk nieuws")}</div>
       <div class="rij" style="margin-top:.8rem"><button class="knop" type="button" id="ochtendnu">${ic("klok")} Ochtendoverzicht nu bekijken</button>${S.start.windows ? `<button class="knop" type="button" id="proefmelding">${ic("bel")} Proefmelding sturen</button>` : ""}</div></div>
-    <div class="paneel"><h2>Nieuws vanzelf bijwerken</h2>${keuzes("verversen_minuten", [[10, "Elke 10 minuten"], [15, "Elke 15 minuten"], [30, "Elke 30 minuten"], [0, "Niet"]])}</div>
-    <div class="paneel"><h2>Voorlezen</h2><p>Kies de stem die u het prettigst vindt. Klik op ‘Luister’ om de stem te horen.</p>
+    <div class="paneel" data-cat="nieuws"><h2>Nieuws vanzelf bijwerken</h2>${keuzes("verversen_minuten", [[10, "Elke 10 minuten"], [15, "Elke 15 minuten"], [30, "Elke 30 minuten"], [0, "Niet"]])}</div>
+    <div class="paneel" data-cat="geluid"><h2>Voorlezen</h2><p>Kies de stem die u het prettigst vindt. Klik op ‘Luister’ om de stem te horen.</p>
       ${S.start.edge ? "" : `<p class="melding">De natuurlijke stemmen zijn op deze computer nog niet geïnstalleerd. Ze komen er vanzelf bij als het programma opnieuw gemaakt wordt met maak_exe.bat (of: pip install edge-tts).</p>`}
       <div class="stemmen">${S.start.stemmen.filter(s => S.start.edge || s.id === "windows").map(s => `<div class="stemkaart"><button class="stemkies" type="button" data-stem="${esc(s.id)}" aria-pressed="${s.id === I.stem || (!S.start.edge && s.id === "windows")}"><b>${esc(s.naam)}</b><span>${esc(s.sub)}</span></button>
         <button class="knop klein" type="button" data-proefstem="${esc(s.id)}">${ic("play")} Luister</button></div>`).join("")}</div>
       <p style="margin:1.1rem 0 .5rem;font-weight:600">Snelheid</p>${keuzes("voorleessnelheid", [["langzaam", "Langzaam"], ["normaal", "Normaal"], ["snel", "Snel"]])}
       <div class="schakels" style="margin-top:1rem">${schakel("meescrollen", "Meescrollen en de alinea laten oplichten tijdens het voorlezen")}</div></div>
-    <div class="paneel"><h2>Privacy</h2><p>Wat u leest en bewaart, blijft alleen op deze computer.</p><button class="knop" type="button" id="wis">Leesgeschiedenis en aanbevelingen wissen</button></div>
-    <div class="paneel"><h2>Hulp en problemen</h2><p>Werkt er iets niet? Test alle onderdelen, of maak een rapport voor een helper.</p>
+    <div class="paneel" data-cat="hulp"><h2>Privacy</h2><p>Wat u leest en bewaart, blijft alleen op deze computer.</p><button class="knop" type="button" id="wis">Leesgeschiedenis en aanbevelingen wissen</button></div>
+    <div class="paneel" data-cat="hulp"><h2>Hulp en problemen</h2><p>Werkt er iets niet? Test alle onderdelen, of maak een rapport voor een helper.</p>
       <label class="veldlabel" for="hulpmail">E-mailadres van een helper, bijvoorbeeld een kind of kleinkind</label>
       <input class="veld" id="hulpmail" type="email" style="width:100%;max-width:30rem" value="${esc(I.hulp_email || "")}" placeholder="naam@voorbeeld.nl">
       <div class="rij" style="margin-top:1rem"><button class="knop" type="button" data-ga="controle">${ic("vink")} Alle onderdelen testen</button>
       <button class="knop" type="button" id="meldprobleem">${ic("waarschuwing")} Probleem melden</button>
       <button class="knop" type="button" id="logmap">Map met het logboek openen</button></div></div>
-    <div class="paneel"><h2>Alles terugzetten</h2><p>Is er per ongeluk iets vreemds ingesteld? Hiermee zet u de weergave en instellingen terug zoals ze eerst waren. Uw woonplaats, interesses en bewaarde artikelen blijven bewaard.</p>
+    <div class="paneel" data-cat="hulp"><h2>Alles terugzetten</h2><p>Is er per ongeluk iets vreemds ingesteld? Hiermee zet u de weergave en instellingen terug zoals ze eerst waren. Uw woonplaats, interesses en bewaarde artikelen blijven bewaard.</p>
       <button class="knop" type="button" id="reset">${ic("reset")} Instellingen terugzetten</button></div>
-    <div class="paneel"><h2>Over deze app</h2><p>Nieuws voor Iedereen, versie ${esc(S.start.versie_app)}. Nieuws van de NOS en de regionale omroepen, het weer van Open-Meteo, weerwaarschuwingen van MeteoAlarm.</p>
+    <div class="paneel" data-cat="hulp"><h2>Over deze app</h2><p>Nieuws voor Iedereen, versie ${esc(S.start.versie_app)}. Nieuws van de NOS en de regionale omroepen, het weer van Open-Meteo, weerwaarschuwingen van MeteoAlarm.</p>
       <div class="rij"><button class="knop" type="button" id="welkomopnieuw">${ic("ster")} Welkomstrondleiding opnieuw doen</button>
       ${S.start.update_ingesteld ? `<button class="knop" type="button" id="updatenu">${ic("download")} Controleren op een nieuwe versie</button>` : ""}</div></div>
-    <div class="onderaan"><button class="knop hoofd" type="button" id="opslaan2">${ic("vink")} Opslaan</button></div>`);
+    <div class="onderaan"><button class="knop hoofd" type="button" id="opslaan2">${ic("vink")} Opslaan</button></div>
+    <p class="versievoet"><span>Nieuws voor Iedereen</span> <b class="notrans">${esc(t("Versie"))} ${esc(S.start.versie_app)}</b>
+      <button class="linkknop" type="button" id="watnieuwknop">${esc(t("Wat is er nieuw?"))}</button></p></div></div>`);
+  const toonCat = id => {
+    v.cat = id;
+    $$(".instnav [data-instcat]").forEach(b => b.setAttribute("aria-current", b.dataset.instcat === id ? "true" : "false"));
+    $$(".instpanelen .paneel").forEach(p => p.hidden = p.dataset.cat !== id);
+    $("#hoofd").scrollTop = 0;
+  };
+  $$(".instnav [data-instcat]").forEach(b => b.onclick = () => toonCat(b.dataset.instcat));
+  toonCat(v.cat || "taal");
+  $("#watnieuwknop").onclick = () => watIsNieuw(true);
   bindTaalLand($("#taalpaneel"));
   /* eigen stijl meteen laten zien */
   const stijlNu = () => {
@@ -1202,7 +1216,7 @@ window.addEventListener("online", async () => { zetOnline(await api("/api/verbin
   pasToe();
   statusNu();
   if (S.start.inst.eerste_start){ gaNaar("home"); opstartKlaar(openSetup); }
-  else { gaNaar("home"); opstartKlaar(() => setTimeout(() => ochtendCheck(false), 900)); }
+  else { gaNaar("home"); opstartKlaar(() => setTimeout(() => { if (!watIsNieuw(false)) ochtendCheck(false); }, 900)); }
   if (S.start.update_ingesteld) setTimeout(() => updateCheck(false), 8000);
 })();
 </script>

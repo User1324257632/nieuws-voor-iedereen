@@ -68,9 +68,12 @@ function openSetup(){
   const I = JSON.parse(JSON.stringify(S.start.inst));
   ["geluiden", "animaties"].forEach(k => { if (I[k] === undefined) I[k] = true; });
   I.thema = I.thema || "auto"; I.geluid_volume = I.geluid_volume || "normaal";
+  I.accent = I.accent || "blauw"; I.lettertype = I.lettertype || "standaard";
+  ["home_carrousel", "home_inhetkort", "home_interesses", "home_snel", "uitslagen", "afbeeldingen"].forEach(k => { if (I[k] === undefined) I[k] = true; });
+  const optie = (k, icoon, naam, uitleg) => `<button class="su-optie" type="button" data-su-aan="${k}" aria-pressed="${!!I[k]}"><span class="su-optie-ic">${ic(icoon)}</span><b>${esc(naam)}</b><span>${esc(uitleg)}</span><em class="su-aanuit" data-aan="${esc(t("Aan"))}" data-uit="${esc(t("Uit"))}"></em></button>`;
   const stemmen = S.start.stemmen.filter(s => S.start.edge || s.id === "windows");
   if (!stemmen.some(s => s.id === I.stem) && stemmen.length) I.stem = stemmen[0].id;
-  const keuze = (sleutel, opties) => `<div class="keuzes" data-su-keuze="${sleutel}">${opties.map(o => `<button type="button" data-waarde='${JSON.stringify(o[0])}' aria-pressed="${I[sleutel] === o[0]}">${esc(o[1])}</button>`).join("")}</div>`;
+  const keuze = (sleutel, opties) => `<div class="keuzes" data-su-keuze="${sleutel}" data-sleutel="${sleutel}">${opties.map(o => `<button type="button" data-waarde='${JSON.stringify(o[0])}' aria-pressed="${I[sleutel] === o[0]}">${esc(o[1])}</button>`).join("")}</div>`;
 
   const STAPPEN = [
     {id:"uiterlijk", ic:"half", kleur:"#5E35B1", titel:"Hoe wilt u dat de app eruitziet?",
@@ -81,10 +84,24 @@ function openSetup(){
        <div class="su-voorbeeld"><b>Storm trekt vannacht over het land</b><p>Het KNMI waarschuwt voor zware windstoten. In het noorden kan het verkeer last hebben van omgewaaide bomen.</p></div>
        <button class="su-rondknop groot" id="suGroter" type="button" aria-label="Letters groter">A+</button></div>
        <div class="schakels su-midden"><button class="schakel" type="button" data-su-aan="hoog_contrast" aria-pressed="${!!I.hoog_contrast}">Hoog contrast: gele letters op zwart</button></div>`},
+    {id:"stijl", ic:"ster", kleur:"#00897B", titel:"Kies uw kleur en letters",
+     sub:"Klik op een kleur en een lettertype. U ziet het meteen.",
+     html:`<p class="su-label">Kleur</p><div class="su-midden">${keuze("accent", [["blauw", "Blauw"], ["groen", "Groen"], ["paars", "Paars"], ["rood", "Rood"], ["grijs", "Grijs"]])}</div>
+       <p class="su-label">Lettertype</p><div class="su-midden">${keuze("lettertype", [["standaard", "Standaard"], ["duidelijk", "Extra duidelijk"], ["klassiek", "Klassiek"]])}</div>
+       <div class="schakels su-midden" style="margin-top:1.2rem"><button class="schakel" type="button" data-su-aan="knoppen_groot" aria-pressed="${!!I.knoppen_groot}">Grotere knoppen</button>
+       <button class="schakel" type="button" data-su-aan="eenvoudig" aria-pressed="${!!I.eenvoudig}">Eenvoudige weergave: alleen grote knoppen</button></div>`},
     {id:"woonplaats", ic:"pin", kleur:"#D84315", titel:"Waar woont u?",
      sub:"Dan ziet u het nieuws uit uw eigen regio en het weer bij u in de buurt. Typ de eerste letters en kies uw woonplaats uit de lijst.", html: plaatsBlok(I)},
     {id:"interesses", ic:"hart", kleur:"#D64550", titel:"Wat vindt u interessant?",
      sub:"Kies zoveel als u wilt. Bij ‘Voor u’ ziet u dan meer van dit nieuws.", html: tegels(I.interesses || [])},
+    {id:"voorpagina", ic:"home", kleur:"#3949AB", titel:"Wat wilt u op de voorpagina zien?",
+     sub:"Zet aan wat u wilt zien. Wat uit staat, laat de app weg. U kunt dit later altijd veranderen.",
+     html:`<div class="su-opties su-opties3">${optie("home_carrousel", "raster", "Grote foto’s", "De belangrijkste berichten bovenaan")}
+       ${optie("home_inhetkort", "krant", "In het kort", "Het nieuws in een paar zinnen")}
+       ${optie("home_interesses", "hart", "Uw interesses", "Berichten die bij u passen")}
+       ${optie("home_snel", "puzzel", "Snelknoppen", "Voetbal, radio en spellen")}
+       ${optie("uitslagen", "bal", "Voetbaluitslagen", "De laatste uitslagen en live stand")}
+       ${optie("afbeeldingen", "vergroot", "Foto’s", "Foto’s bij de berichten")}</div>`},
     {id:"voorlezen", ic:"luid", kleur:"#2E7D32", titel:"Welke stem leest het nieuws voor?",
      sub: S.start.edge ? "Klik op ‘Luister’ om een stem te horen. Kies daarna de stem die u het prettigst vindt." : "De app leest het nieuws voor met de stem van uw computer. Klik op ‘Luister’ om hem te horen.",
      html:`<div class="stemmen su-stemmen">${stemmen.map(s => `<div class="stemkaart"><button class="stemkies" type="button" data-su-stem="${esc(s.id)}" aria-pressed="${s.id === I.stem}"><b>${esc(s.naam)}</b><span>${esc(s.sub)}</span></button>
@@ -93,8 +110,8 @@ function openSetup(){
     {id:"geluid", ic:"noot", kleur:"#C27400", titel:"Geluidjes en bewegingen",
      sub:"Een zacht geluidje als u ergens op klikt, en rustige, vloeiende overgangen tussen de schermen.",
      html:`<div class="su-opties">
-       <button class="su-optie" type="button" data-su-aan="geluiden" aria-pressed="${!!I.geluiden}"><span class="su-optie-ic">${ic("noot")}</span><b>Geluidjes</b><span>Een zacht tikje bij elke klik</span><em class="su-aanuit"></em></button>
-       <button class="su-optie" type="button" data-su-aan="animaties" aria-pressed="${!!I.animaties}"><span class="su-optie-ic">${ic("ster")}</span><b>Bewegingen</b><span>Vloeiende overgangen</span><em class="su-aanuit"></em></button></div>
+       <button class="su-optie" type="button" data-su-aan="geluiden" aria-pressed="${!!I.geluiden}"><span class="su-optie-ic">${ic("noot")}</span><b>Geluidjes</b><span>Een zacht tikje bij elke klik</span><em class="su-aanuit" data-aan="${esc(t("Aan"))}" data-uit="${esc(t("Uit"))}"></em></button>
+       <button class="su-optie" type="button" data-su-aan="animaties" aria-pressed="${!!I.animaties}"><span class="su-optie-ic">${ic("ster")}</span><b>Bewegingen</b><span>Vloeiende overgangen</span><em class="su-aanuit" data-aan="${esc(t("Aan"))}" data-uit="${esc(t("Uit"))}"></em></button></div>
        <p class="su-label">Hoe hard?</p><div class="rij su-midden">${keuze("geluid_volume", [["zacht", "Zacht"], ["normaal", "Normaal"], ["luid", "Luid"]])}<button class="knop" type="button" id="suProef">${ic("play")} Laat horen</button></div>`},
     {id:"klaar", ic:null, titel:"U bent er klaar voor", sub:"Alles is ingesteld. U kunt het later altijd veranderen bij Instellingen.", html:`<ul class="su-overzicht" id="suOverzicht"></ul>`},
   ];
@@ -128,6 +145,7 @@ function openSetup(){
   /* Wat u kiest, ziet u meteen */
   const live = () => {
     Object.assign(S.start.inst, {thema:I.thema, tekstgrootte:I.tekstgrootte, hoog_contrast:I.hoog_contrast, geluiden:I.geluiden, animaties:I.animaties, geluid_volume:I.geluid_volume});
+    pasStijlToe({...S.start.inst, accent:I.accent, lettertype:I.lettertype, knoppen_groot:I.knoppen_groot});
     document.documentElement.style.setProperty("--fs", Math.round(I.tekstgrootte * 1.17) + "px");
     zetThema(I, true);
     document.body.classList.toggle("contrast", !!I.hoog_contrast);
@@ -166,6 +184,8 @@ function openSetup(){
     $("#suOverzicht").innerHTML = [
       ["pin", "Woonplaats", I.woonplaats || "Nog niet ingesteld"],
       ["half", "Weergave", naam + (I.hoog_contrast ? ", hoog contrast" : "")],
+      ["ster", "Kleur en letters", t(I.accent[0].toUpperCase() + I.accent.slice(1)) + ", " + t({standaard:"Standaard", duidelijk:"Extra duidelijk", klassiek:"Klassiek"}[I.lettertype])],
+      ["home", "Voorpagina", ["home_carrousel", "home_inhetkort", "home_interesses", "home_snel", "uitslagen", "afbeeldingen"].filter(k => I[k]).length + " " + t("van de 6 onderdelen aan")],
       ["hart", "Interesses", n ? `${n} gekozen` : "Nog niets gekozen"],
       ["luid", "Stem", stem ? stem.naam : "Stem van de computer"],
       ["noot", "Geluidjes", I.geluiden ? "Aan" : "Uit"],
@@ -199,12 +219,13 @@ function openSetup(){
   /* Van "hallo" naar de stappen */
   const naarStappen = () => {
     $("#suHallo").classList.add("weg");
+    const hoek = el.querySelector(".su-taalhoek"); if (hoek) hoek.hidden = true;
     setTimeout(() => { $("#suHallo").hidden = true; $("#suKaart").hidden = false; herstart($("#suKaart"), "in"); naar(0); }, animatiesAan() ? 420 : 0);
   };
   $("#suStart").onclick = naarStappen;
   bindTaalLand(el.querySelector("#suTaalpaneel"));
   $("#suTaalknop").onclick = () => { const p = $("#suTaalpaneel"); p.hidden = !p.hidden; $("#suTaalknop").setAttribute("aria-expanded", String(!p.hidden)); };
-  $("#suLater").onclick = async () => { await bewaarInst({eerste_start:false}); sluit(); };
+  $("#suLater").onclick = async () => { await bewaarInst({eerste_start:false, gezien_versie:S.start.versie_app}); sluit(); };
   GELUID.speel("welkom");
   setTimeout(() => { const s = $("#suStart"); if (s) s.focus({preventScroll:true}); }, animatiesAan() ? 2600 : 50);
 
@@ -213,7 +234,9 @@ function openSetup(){
     try {
       await bewaarInst({thema:I.thema, tekstgrootte:I.tekstgrootte, hoog_contrast:I.hoog_contrast, geluiden:I.geluiden, animaties:I.animaties,
         geluid_volume:I.geluid_volume, stem:I.stem, voorleessnelheid:I.voorleessnelheid, interesses:gekozen(),
-        woonplaats:I.woonplaats, provincie:I.provincie, lat:I.lat, lon:I.lon, eerste_start:false});
+        woonplaats:I.woonplaats, provincie:I.provincie, lat:I.lat, lon:I.lon, eerste_start:false, gezien_versie:S.start.versie_app,
+        accent:I.accent, lettertype:I.lettertype, knoppen_groot:I.knoppen_groot, home_carrousel:I.home_carrousel, home_inhetkort:I.home_inhetkort,
+        home_interesses:I.home_interesses, home_snel:I.home_snel, uitslagen:I.uitslagen, afbeeldingen:I.afbeeldingen, eenvoudig:I.eenvoudig});
     } catch(e){ $("#suVerder").disabled = false; toast("Opslaan lukte niet: " + e.message); return; }
     sluit();
     gaNaar("home");

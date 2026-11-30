@@ -2,7 +2,7 @@
 ; Wordt vanzelf gemaakt door maak_exe.bat als Inno Setup op de computer staat.
 
 #define AppNaam "Nieuws voor Iedereen"
-#define AppVersie "10.1"
+#define AppVersie "10.2"
 #define AppExe "NieuwsVoorIedereen.exe"
 
 [Setup]

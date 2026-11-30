@@ -52,8 +52,8 @@ nieuwe versie in een paar minuten.
 - Ga op GitHub naar uw project en klik rechts op "Releases", dan op
   "Draft a new release" (of "Create a new release").
 - Bij "Choose a tag" typt u het versienummer met een v ervoor, precies zoals
-  in kop.py staat. Voor deze versie: v10.1. Klik op "Create new tag".
-- Release title: bijvoorbeeld "Versie 10.1".
+  in kop.py staat. Voor deze versie: v10.2. Klik op "Create new tag".
+- Release title: bijvoorbeeld "Versie 10.2".
 - In het grote vak schrijft u kort wat er nieuw is. Dat ziet de gebruiker in
   de melding "Er is een nieuwe versie".
 - Sleep NieuwsVoorIedereen-setup.exe naar het vak "Attach binaries".
@@ -77,11 +77,13 @@ nieuwe versie in een paar minuten.
 7. EEN NIEUWE VERSIE UITBRENGEN
 -------------------------------
 1. Pas de code aan (of laat dat doen).
-2. Verhoog het versienummer in bron\kop.py (bijvoorbeeld VERSIE = "10.2") en in
-   installer.iss (#define AppVersie "10.2").
+2. Schrijf in bron\extra.js bij WAT_NIEUW een paar korte zinnen over wat er
+   nieuw is (die ziet iedereen na de update).
+2b. Verhoog het versienummer in bron\kop.py (bijvoorbeeld VERSIE = "10.3") en in
+   installer.iss (#define AppVersie "10.3").
 3. python bouw.py, dan maak_exe.bat.
 4. Upload de gewijzigde bronbestanden (stap 3).
-5. Maak een nieuwe release met tag v10.2 en de nieuwe setup.exe (stap 5).
+5. Maak een nieuwe release met tag v10.3 en de nieuwe setup.exe (stap 5).
 
 Iedereen die de app gebruikt, krijgt binnen een paar seconden na het opstarten
 de melding "Er is een nieuwe versie" met de knop "Nu bijwerken". Bij
@@ -98,11 +100,11 @@ GOED OM TE WETEN
   openbaar project kan iedereen bekijken.
 
 
-SNEL OVERZICHT: DEZE VERSIE (10.1) ONLINE ZETTEN
+SNEL OVERZICHT: DEZE VERSIE (10.2) ONLINE ZETTEN
 ================================================
 U bent al ingelogd op GitHub. Doe dit in uw browser (Opera is prima):
 
- 1. Pak NieuwsVoorIedereen-10.1.zip uit, bijvoorbeeld op het bureaublad.
+ 1. Pak NieuwsVoorIedereen-10.2.zip uit, bijvoorbeeld op het bureaublad.
  2. Ga naar https://github.com/new
     Naam: nieuws-voor-iedereen, kies "Public", vink "Add a README file" aan,
     klik op "Create repository".
@@ -116,7 +118,7 @@ U bent al ingelogd op GitHub. Doe dit in uw browser (Opera is prima):
     maak_exe.bat. In de map "dist" staat dan NieuwsVoorIedereen-setup.exe.
  6. Upload ook de gewijzigde bron\extra.py nog even (zoals in punt 3).
  7. Ga naar https://github.com/UWNAAM/nieuws-voor-iedereen/releases/new
-    Tag: v10.1, titel: Versie 10.1, sleep NieuwsVoorIedereen-setup.exe in
+    Tag: v10.2, titel: Versie 10.2, sleep NieuwsVoorIedereen-setup.exe in
     het vak onderaan en klik op "Publish release".
  8. Klaar. De downloadlink voor anderen is:
     https://github.com/UWNAAM/nieuws-voor-iedereen/releases/latest

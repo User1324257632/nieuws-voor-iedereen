@@ -315,3 +315,25 @@ body.anim .radarpunt{animation:radarpols 2s ease-out infinite}
 .chip.thuischip svg{width:1em;height:1em}
 .keuzes + .instlabel{margin-top:1.4rem}
 .tvnr svg{width:60%;height:60%}
+/* ===== Instellingen in categorieën ===== */
+.instindeling{display:grid;grid-template-columns:minmax(14rem,17rem) 1fr;gap:1.6rem;align-items:start}
+.instnav{position:sticky;top:0;display:flex;flex-direction:column;gap:.5rem;padding-top:.2rem}
+.instnav button{display:flex;align-items:center;gap:.8rem;text-align:left;font:inherit;font-weight:600;font-size:1.05rem;color:var(--inkt);background:var(--wit);
+  border:2px solid var(--lijn);border-radius:1rem;padding:.9rem 1rem;cursor:pointer}
+.instnav button svg{width:1.5rem;height:1.5rem;flex:none;color:var(--polder)}
+.instnav button:hover{border-color:var(--polder)}
+.instnav button[aria-current="true"]{background:var(--polder);border-color:var(--polder);color:var(--opaccent,#fff)}
+.instnav button[aria-current="true"] svg{color:inherit}
+.instpanelen{min-width:0}
+.instpanelen .paneel[hidden]{display:none}
+.versievoet{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;margin:2rem 0 1rem;padding-top:1.1rem;border-top:1px solid var(--lijn);color:var(--grijs);font-size:.95rem}
+.versievoet b{color:var(--inkt)}
+.linkknop{font:inherit;background:none;border:0;padding:0;color:var(--polder);text-decoration:underline;cursor:pointer;font-weight:600}
+@media (max-width:900px){.instindeling{grid-template-columns:1fr}.instnav{position:static;flex-direction:row;flex-wrap:wrap}.instnav button{flex:1 1 12rem}}
+/* ===== Wat is er nieuw ===== */
+.watnieuw{max-height:55vh;overflow:auto;margin:.4rem 0 .2rem}
+.wnversie h3{margin:.9rem 0 .5rem;font-size:1.05rem;color:var(--polder)}
+.wnversie ul{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
+.wnversie li{display:flex;gap:.6rem;align-items:flex-start;line-height:1.45}
+.wnversie li svg{width:1.3rem;height:1.3rem;flex:none;margin-top:.1rem;color:#2E7D32}
+.wnnotities{white-space:pre-line}
