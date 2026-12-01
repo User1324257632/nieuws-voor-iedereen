@@ -353,6 +353,7 @@ class ExtraMixin:
         self.meld_tijden = []
         self.basis_gezet = False
         self.update_info = None
+        threading.Thread(target=self.ruim_oude_bestanden_op, daemon=True).start()
         self.open_doel = None          # na een klik op een melding: welk spel moet open?
         self.uitnodiging = None        # laatste spelmelding, voor de kaart bovenaan de voorpagina
         self.laatst_gespeeld = 0
@@ -756,8 +757,54 @@ class ExtraMixin:
         pad = os.path.join(tempfile.gettempdir(), "NieuwsVoorIedereen-update.exe")
         with open(pad, "wb") as fh:
             fh.write(data)
+        # eerst de instellingen veilig wegschrijven, en onthouden welke versie u had
+        self.inst["vorige_versie"] = VERSIE
+        bewaar_instellingen(self.inst)
+        try:
+            shutil.copyfile(os.path.join(data_map(), "instellingen.json"), os.path.join(data_map(), "instellingen-voor-update.json"))
+        except OSError:
+            pass
         subprocess.Popen([pad, "/SILENT", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        threading.Timer(2.0, lambda: os._exit(0)).start()
+
+        def netjes_stoppen():
+            # netjes afsluiten, zodat ook de tijdelijke bestanden van deze versie worden opgeruimd
+            time.sleep(1.5)
+            w = VENSTER.get("w")
+            try:
+                if w is not None:
+                    VENSTER["mag_dicht"] = True
+                    w.confirm_close = False
+                    w.destroy()
+                    time.sleep(6)
+            except Exception:
+                pass
+            os._exit(0)
+        threading.Thread(target=netjes_stoppen, daemon=True).start()
         return {"ok": True}
+
+    @staticmethod
+    def ruim_oude_bestanden_op():
+        """Na een update: het gedownloade installatiebestand en achtergebleven tijdelijke mappen van oude versies weg."""
+        tmp = tempfile.gettempdir()
+        try:
+            oud = os.path.join(tmp, "NieuwsVoorIedereen-update.exe")
+            if os.path.exists(oud) and time.time() - os.path.getmtime(oud) > 120:
+                os.remove(oud)
+        except OSError:
+            pass
+        eigen = os.path.normcase(os.path.abspath(getattr(sys, "_MEIPASS", "") or "#"))
+        try:
+            for naam in os.listdir(tmp):
+                p = os.path.join(tmp, naam)
+                if not naam.startswith("_MEI") or os.path.normcase(os.path.abspath(p)) == eigen or not os.path.isdir(p):
+                    continue
+                # alleen mappen die zeker van deze app zijn (webview én edge_tts erin) en ouder dan een uur
+                if not (os.path.isdir(os.path.join(p, "webview")) and os.path.isdir(os.path.join(p, "edge_tts"))):
+                    continue
+                if time.time() - os.path.getmtime(p) < 3600:
+                    continue
+                shutil.rmtree(p, ignore_errors=True)
+        except OSError:
+            pass
 

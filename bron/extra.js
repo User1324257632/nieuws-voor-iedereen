@@ -326,6 +326,9 @@ async function ochtendCheck(altijd){
 /* Bij elke nieuwe versie hier een paar korte zinnen toevoegen (nieuwste bovenaan). Staat een versie er niet in,
    dan toont de app de tekst die u bij de release op GitHub schreef. */
 const WAT_NIEUW = {
+  "10.5": ["Na een update blijven uw woonplaats en andere instellingen bewaard. De app maakt nu ook een reservekopie.",
+           "‘Wat is er nieuw’ laat alleen zien wat er veranderd is sinds uw vorige versie.",
+           "Bij een update ruimt de app de bestanden van de oude versie op."],
   "10.4": ["Nieuw spel: het Woordspel. Leg woorden op het bord tegen de computer, in het Nederlands, Engels, Duits of Frans.",
            "Schaken, dammen en het woordspel hebben nu tien standen, van Beginner tot Meester. De app stelt zelf een stand voor die bij u past.",
            "Leren schaken heeft nu 50 lessen, met eindspelen, matpatronen en vijf beroemde partijen om na te spelen.",
@@ -347,11 +350,15 @@ function watIsNieuw(handmatig){
   const I = S.start.inst, nu = S.start.versie_app;
   if (!handmatig){
     if (I.gezien_versie === nu) return false;
-    api("/api/instellingen", {gezien_versie: nu}).then(r => { if (r && r.inst) S.start.inst = r.inst; else I.gezien_versie = nu; }).catch(() => {});
-    if (!I.gezien_versie && I.eerste_start) return false;   /* nieuwe gebruiker: krijgt de rondleiding */
+    /* de versie die u vóór de update had: alleen wat daarna kwam is nieuw voor u */
+    const oud = [I.gezien_versie, I.vorige_versie].filter(Boolean).sort((a, b) => versieGetal(b) - versieGetal(a))[0] || "";
+    api("/api/instellingen", {gezien_versie: nu, vorige_versie: ""}).then(r => { if (r && r.inst) S.start.inst = r.inst; else I.gezien_versie = nu; }).catch(() => {});
+    if (!oud && I.eerste_start) return false;   /* nieuwe gebruiker: krijgt de rondleiding */
+    if (oud && versieGetal(oud) >= versieGetal(nu)) return false;
+    I._vanaf = oud;
   }
-  const vanaf = handmatig ? 0 : versieGetal(I.gezien_versie || "10.0");
-  const versies = Object.keys(WAT_NIEUW).filter(v => versieGetal(v) > vanaf && versieGetal(v) <= versieGetal(nu)).sort((a, b) => versieGetal(b) - versieGetal(a)).slice(0, 3);
+  const vanaf = handmatig ? 0 : versieGetal(I._vanaf || "10.0");
+  const versies = Object.keys(WAT_NIEUW).filter(v => versieGetal(v) > vanaf && versieGetal(v) <= versieGetal(nu)).sort((a, b) => versieGetal(b) - versieGetal(a)).slice(0, handmatig ? 20 : 6);
   const notities = (I.update_notities && I.update_notities.versie === nu && !WAT_NIEUW[nu]) ? I.update_notities.tekst : "";
   if (!versies.length && !notities){ if (handmatig) toast(t("U heeft versie") + " " + nu); return false; }
   const html = `<div class="watnieuw">${notities ? `<div class="wnversie"><h3 class="notrans">${esc(t("Versie"))} ${esc(nu)}</h3><p class="wnnotities">${esc(notities)}</p></div>` : ""}

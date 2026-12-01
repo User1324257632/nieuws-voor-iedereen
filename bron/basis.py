@@ -239,7 +239,7 @@ STANDAARD_INSTELLINGEN = {
                   "opmerkelijk", "weer"],
     "interesses": [], "eigen_woorden": "", "afbeeldingen": True,
     "verversen_minuten": 15, "voorleessnelheid": "normaal", "eerste_start": True,
-    "startpagina": "home", "thema": "auto", "uitslagen": True, "regio_alleen_stad": False, "spel_meldingen": "1", "spel_moment": "middag", "gezien_versie": "", "update_notities": {"versie": "", "tekst": ""},
+    "startpagina": "home", "thema": "auto", "uitslagen": True, "regio_alleen_stad": False, "spel_meldingen": "1", "spel_moment": "middag", "gezien_versie": "", "vorige_versie": "", "update_notities": {"versie": "", "tekst": ""},
     "geluiden": True, "geluid_volume": "normaal", "animaties": True,
     "ochtendoverzicht": True, "ochtend_datum": "", "meldingen": True, "stem": "nl-NL-FennaNeural",
     "hulp_email": "", "eenvoudig": False, "meescrollen": True, "taal": "en", "land": "GB", "taalgekozen": False, "inst_versie": 0,
@@ -249,17 +249,49 @@ STANDAARD_INSTELLINGEN = {
 }
 
 
+def _lees_json(pad, pogingen=1):
+    """Leest een JSON-bestand. Zit het bestand even vast (bijvoorbeeld door de virusscanner
+    vlak na een update), dan wordt het een paar keer opnieuw geprobeerd."""
+    for poging in range(pogingen):
+        try:
+            with open(pad, "r", encoding="utf-8") as fh:
+                d = json.load(fh)
+            if isinstance(d, dict):
+                return d
+            return None
+        except FileNotFoundError:
+            return None
+        except Exception:
+            if poging < pogingen - 1:
+                time.sleep(0.4)
+    raise ValueError("onleesbaar")
+
+
+INST_RESERVE = "instellingen.reserve.json"
+
+
 def laad_instellingen():
     inst = json.loads(json.dumps(STANDAARD_INSTELLINGEN))
+    map_ = data_map()
+    pad, reserve = os.path.join(map_, "instellingen.json"), os.path.join(map_, INST_RESERVE)
+    opgeslagen = None
     try:
-        with open(os.path.join(data_map(), "instellingen.json"), "r", encoding="utf-8") as fh:
-            opgeslagen = json.load(fh)
-        if isinstance(opgeslagen, dict):
-            for k in inst:
-                if k in opgeslagen:
-                    inst[k] = opgeslagen[k]
-    except Exception:
-        pass
+        opgeslagen = _lees_json(pad, pogingen=8)
+    except ValueError:
+        # onleesbaar: niet overschrijven maar apart zetten, en de reservekopie gebruiken
+        try:
+            os.replace(pad, os.path.join(map_, f"instellingen.onleesbaar-{int(time.time())}.json"))
+        except OSError:
+            pass
+    if opgeslagen is None:
+        try:
+            opgeslagen = _lees_json(reserve, pogingen=3)
+        except ValueError:
+            opgeslagen = None
+    if isinstance(opgeslagen, dict):
+        for k in inst:
+            if k in opgeslagen:
+                inst[k] = opgeslagen[k]
     inst["tekstgrootte"] = max(12, min(40, int(inst.get("tekstgrootte") or 16)))
     if int(inst.get("inst_versie") or 0) < 2:
         # versie 10.1: de standaard letters zijn iets kleiner, zodat de voorpagina op het scherm past
@@ -269,14 +301,26 @@ def laad_instellingen():
     return inst
 
 
+def _schrijf_json(pad, data):
+    tekst = json.dumps(data, ensure_ascii=False, indent=2)
+    for poging in range(6):
+        try:
+            with open(pad + ".tmp", "w", encoding="utf-8") as fh:
+                fh.write(tekst)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(pad + ".tmp", pad)
+            return True
+        except Exception:
+            time.sleep(0.25)
+    return False
+
+
 def bewaar_instellingen(inst):
-    pad = os.path.join(data_map(), "instellingen.json")
-    try:
-        with open(pad + ".tmp", "w", encoding="utf-8") as fh:
-            json.dump(inst, fh, ensure_ascii=False, indent=2)
-        os.replace(pad + ".tmp", pad)
-    except Exception:
-        pass
+    """Bewaart de instellingen, plus een reservekopie (zo raakt niemand zijn woonplaats kwijt)."""
+    map_ = data_map()
+    if _schrijf_json(os.path.join(map_, "instellingen.json"), inst):
+        _schrijf_json(os.path.join(map_, INST_RESERVE), inst)
 
 
 # ==========================================================================
