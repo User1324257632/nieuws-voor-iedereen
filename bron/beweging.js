@@ -122,10 +122,52 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape" && S.volledig && !document.body.classList.contains("ttvol") && !document.body.classList.contains("spelvol-aan") && !document.querySelector(".dialoogscherm, #setup") && !$("#lade").classList.contains("open") && S.view && S.view.soort !== "artikel"){ volledigScherm(true); }
 }, true);
 
+/* ---------------- De eerste keer sluiten: met een tekening laten zien wat er gebeurt ---------------- */
+function achtergrondTekening(){
+  const plaats = S.start && S.start.inst.woonplaats;
+  const kop = plaats ? t("Nieuws over {0}").replace("{0}", plaats) : t("Nieuws voor u");
+  const logo = (x, y, m) => `<rect x="${x}" y="${y}" width="${m}" height="${m}" rx="${m * .22}" fill="#FFC53D"/>` + LOGO.replace("<svg", `<svg x="${x + m * .1}" y="${y + m * .1}" width="${m * .8}" height="${m * .8}"`);
+  return `<svg class="agtekening" viewBox="0 0 560 300" role="img" aria-label="${esc(t("Tekening: het pictogram rechtsonder en een melding"))}">
+    <rect x="1" y="1" width="558" height="298" rx="16" class="ag-scherm"/>
+    <!-- melding -->
+    <g class="ag-melding"><rect x="300" y="26" width="236" height="84" rx="12"/>${logo(314, 40, 30)}
+      <text x="354" y="52" class="ag-titel notrans">${esc(kop.length > 22 ? kop.slice(0, 21) + "…" : kop)}</text>
+      <rect x="354" y="64" width="160" height="8" rx="4" class="ag-lijn"/><rect x="354" y="80" width="118" height="8" rx="4" class="ag-lijn"/></g>
+    <path d="M478 100 l0 30 l8 -8 l7 15 l6 -3 l-7 -14 l11 -1 z" class="ag-wijzer"/>
+    <circle cx="526" cy="30" r="15" class="ag-nr"/><text x="526" y="36" class="ag-nrtekst notrans">2</text>
+    <!-- uitklapmenu boven het pijltje -->
+    <g class="ag-vak"><rect x="356" y="176" width="140" height="62" rx="10"/>
+      <rect x="370" y="192" width="30" height="30" rx="7" class="ag-ander"/><rect x="452" y="192" width="30" height="30" rx="7" class="ag-ander"/>
+      <rect x="406" y="187" width="40" height="40" rx="9" class="ag-ring"/>${logo(410, 191, 32)}</g>
+    <circle cx="452" cy="170" r="15" class="ag-nr"/><text x="452" y="176" class="ag-nrtekst notrans">1</text>
+    <!-- taakbalk -->
+    <rect x="1" y="252" width="558" height="47" class="ag-balk"/>
+    <rect x="22" y="264" width="24" height="24" rx="5" class="ag-start"/>
+    <rect x="200" y="266" width="20" height="20" rx="4" class="ag-ander"/><rect x="230" y="266" width="20" height="20" rx="4" class="ag-ander"/><rect x="260" y="266" width="20" height="20" rx="4" class="ag-ander"/>
+    <rect x="410" y="260" width="32" height="32" rx="7" class="ag-pijlvak"/><path d="M418 280 l8 -8 l8 8" class="ag-pijl"/>
+    <text x="510" y="274" class="ag-klok notrans">${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, "0")}</text>
+    <text x="510" y="289" class="ag-klok klein notrans">${new Date().getDate()}-${new Date().getMonth() + 1}</text>
+  </svg>`;
+}
+function achtergrondUitleg(){
+  if (document.querySelector(".aguitleg")) return;
+  lade(false); GELUID.speel("tik");
+  const sluit = async extra => { S.afsluitenOk = true; stopSpraak(); stopRadio(); if (S.start) S.start.achtergrond_uitgelegd = true; await api("/api/afsluiten", {uitgelegd:true, ...extra}).catch(() => ({ok:false})); };
+  const el = dialoog("De app blijft voor u klaarstaan", `${achtergrondTekening()}
+    <ol class="agstappen">
+      <li><b class="notrans">1</b><span>${esc(t("Het venster gaat dicht, maar de app blijft heel zuinig aan. U vindt hem rechtsonder in de taakbalk: klik op het pijltje en dan op het pictogram om hem weer te openen."))}</span></li>
+      <li><b class="notrans">2</b><span>${esc(t("Zo krijgt u meldingen over nieuws uit uw buurt, weeralarm en spelletjes. Klik op een melding en het artikel opent meteen."))}</span></li>
+      <li><b class="notrans">3</b><span>${esc(t("Wilt u de app helemaal uitzetten? Klik dan met de rechtermuisknop op het pictogram en kies ‘Helemaal afsluiten’."))}</span></li></ol>`,
+    [{t:"Nee, blijven"}, {t:"Liever helemaal afsluiten", f:() => sluit({helemaal:true, niet_achtergrond:true})},
+     {t:"Begrepen, venster sluiten", ic:"vink", hoofd:true, f:() => sluit({})}]);
+  el.classList.add("aguitleg");
+}
+
 /* ---------------- Afsluiten, met de vraag of u het zeker weet ---------------- */
 function vraagAfsluiten(){
   if (document.querySelector(".afsluitvraag")){ herstart(document.querySelector(".afsluitvraag .dialoogkaart"), "schud"); return; }
   lade(false); GELUID.speel("tik");
+  if (S.start && S.start.systeemvak && S.start.inst.achtergrond && !S.start.achtergrond_uitgelegd){ achtergrondUitleg(); return; }
   if (S.start && S.start.windows && S.start.eigen_venster && S.start.inst.achtergrond){
     /* de app blijft rechtsonder klaarstaan voor meldingen */
     const sluit = async helemaal => { S.afsluitenOk = true; stopSpraak(); stopRadio(); await api("/api/afsluiten", {helemaal}).catch(() => ({ok:false})); };

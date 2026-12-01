@@ -1216,7 +1216,7 @@ window.addEventListener("online", async () => { zetOnline(await api("/api/verbin
 /* ---------------- Start ---------------- */
 (async function(){
   klok(); setInterval(klok, 10000);
-  try { S.start = await api("/api/start"); }
+  try { S.start = await api("/api/start"); S.volledig = !!S.start.volledig; }
   catch(e){ opstartKlaar(); inhoud(`<div class="leeg"><h2>De app kon niet starten</h2><p>${esc(e.message)}</p></div>`); return; }
   S.versie = S.start.versie;
   try { i18nStart(S.start.inst.taal || "nl"); } catch(e){ console.warn(e); }

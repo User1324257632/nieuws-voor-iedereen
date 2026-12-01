@@ -362,6 +362,8 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
         self.zenders_bijwerken()
         return {"inst": self.inst, "menu": self.menu(), "weer_kort": self.weer_kort(), "versie": self.versie,
                 "systeem_donker": systeem_donker(), "eigen_venster": VENSTER.get("w") is not None,
+                "volledig": bool(VENSTER.get("vol")), "systeemvak": bool(SYSTEEMVAK.get("vak") and SYSTEEMVAK["vak"].werkt),
+                "achtergrond_uitgelegd": bool(self.archief.meta("achtergrond_uitgelegd")),
                 "interesses": [{"id": t, "naam": n} for t, n, _ in INTERESSES],
                 "woonplaats": self.inst.get("woonplaats", ""),
                 "rubrieken": [{"id": "regio", "naam": "Nieuws uit uw regio"}] +
@@ -942,6 +944,12 @@ def naar_achtergrond():
     w = VENSTER.get("w")
     if w is None:
         return
+    if VENSTER.get("vol"):             # volledig scherm onthouden, en netjes uitzetten zolang het venster weg is
+        try:
+            w.toggle_fullscreen()
+            VENSTER["vol"], VENSTER["vol_terug"] = False, True
+        except Exception:
+            pass
     try:
         w.hide()
     except Exception:
@@ -978,10 +986,20 @@ def toon_venster(doel=None):
             except Exception:
                 pass
         w.show()
+        # weer groot openen, zoals bij het opstarten (en volledig scherm als dat aan stond)
         try:
-            w.restore()
+            w.maximize()
         except Exception:
-            pass
+            try:
+                w.restore()
+            except Exception:
+                pass
+        if VENSTER.pop("vol_terug", False):
+            try:
+                w.toggle_fullscreen()
+                VENSTER["vol"] = True
+            except Exception:
+                pass
         w.on_top = True
         threading.Timer(1.2, lambda: setattr(w, "on_top", False)).start()
     except Exception:
@@ -1031,6 +1049,20 @@ def bij_sluiten():
     if w is None or VENSTER.get("mag_dicht"):
         return True
     if Verzoek.dienst is not None and achtergrond_mogelijk(Verzoek.dienst):
+        if not Verzoek.dienst.archief.meta("achtergrond_uitgelegd") and not VENSTER.get("leeg"):
+            # de eerste keer: in de app met een tekening laten zien wat er gebeurt
+            nu = time.time()
+            if not (VENSTER.get("uitleg_gevraagd") and nu - VENSTER["uitleg_gevraagd"] > 3 and not VENSTER.get("uitleg_antwoord")):
+                VENSTER["uitleg_gevraagd"], VENSTER["uitleg_antwoord"] = nu, False
+
+                def uitleg():
+                    try:
+                        w.evaluate_js("achtergrondUitleg(); true")
+                        VENSTER["uitleg_antwoord"] = True
+                    except Exception:
+                        LOG.exception("Uitleg tonen lukte niet")
+                threading.Thread(target=uitleg, daemon=True).start()
+                return False
         threading.Thread(target=naar_achtergrond, daemon=True).start()
         return False
     nu = time.time()

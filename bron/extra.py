@@ -715,6 +715,12 @@ class ExtraMixin:
         """Sluit het programma netjes af (na de vraag 'Weet u het zeker?' in het scherm).
         Staan meldingen op de achtergrond aan, dan gaat het venster dicht en blijft de app rechtsonder klaarstaan."""
         w, proces = VENSTER.get("w"), VENSTER.get("proces")
+        if (b or {}).get("uitgelegd"):
+            self.archief.meta("achtergrond_uitgelegd", "1")
+        if (b or {}).get("niet_achtergrond"):
+            self.inst["achtergrond"] = False
+            bewaar_instellingen(self.inst)
+            zet_automatisch_starten(False)
         if not (b or {}).get("helemaal") and achtergrond_mogelijk(self):
             threading.Thread(target=naar_achtergrond, daemon=True).start()
             return {"ok": True, "eigen_venster": True, "achtergrond": True}

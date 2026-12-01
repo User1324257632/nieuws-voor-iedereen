@@ -325,28 +325,45 @@ async function ochtendCheck(altijd){
 /* ---------------- Wat is er nieuw ---------------- */
 /* Bij elke nieuwe versie hier een paar korte zinnen toevoegen (nieuwste bovenaan). Staat een versie er niet in,
    dan toont de app de tekst die u bij de release op GitHub schreef. */
+/* Soort verandering: nieuw = iets nieuws toegevoegd, beter = verbeterd, opgelost = een fout opgelost */
+const WN_SOORT = {nieuw:"Nieuw", beter:"Verbeterd", opgelost:"Opgelost"};
 const WAT_NIEUW = {
-  "10.6": ["Sluit u het venster, dan blijft de app heel zuinig rechtsonder bij het pijltje klaarstaan. Zo krijgt u ook meldingen als het venster dicht is.",
-           "Meldingen komen nu van de app zelf. Klik op een melding over nieuws en dat artikel gaat meteen open.",
-           "Bij een update haalt de app altijd de allernieuwste versie op."],
-  "10.5": ["Na een update blijven uw woonplaats en andere instellingen bewaard. De app maakt nu ook een reservekopie.",
-           "‘Wat is er nieuw’ laat alleen zien wat er veranderd is sinds uw vorige versie.",
-           "Bij een update ruimt de app de bestanden van de oude versie op."],
-  "10.4": ["Nieuw spel: het Woordspel. Leg woorden op het bord tegen de computer, in het Nederlands, Engels, Duits of Frans.",
-           "Schaken, dammen en het woordspel hebben nu tien standen, van Beginner tot Meester. De app stelt zelf een stand voor die bij u past.",
-           "Leren schaken heeft nu 50 lessen, met eindspelen, matpatronen en vijf beroemde partijen om na te spelen.",
-           "Bij ‘Mijn partijen’ kijkt u uw gespeelde partijen later rustig terug, met uitleg van de computer.",
-           "Een vriendelijke melding om te spelen, zoals ‘Zin in een lekker potje schaken?’. Klik erop en het spel opent. Instellen bij Instellingen, Nieuws en voorpagina.",
-           "Elke maandag een weekoverzicht van wat u gespeeld heeft."],
-  "10.3": ["Onderaan bij Instellingen kunt u nu zelf controleren of er een nieuwe versie is.",
-           "Dit is de eerste update via GitHub. Werkt dit, dan krijgt u voortaan elke nieuwe versie vanzelf."],
-  "10.2": ["De instellingen zijn verdeeld in vijf onderwerpen. Klik bovenaan op een onderwerp.",
-           "Weerwaarschuwingen staan nu helemaal in uw eigen taal, ook in de meldingen van Windows.",
-           "Bij de eerste start kunt u meteen uw kleur, lettertype en de voorpagina kiezen.",
-           "Na een update ziet u wat er nieuw is. Onderaan bij Instellingen staat welke versie u heeft."],
-  "10.1": ["Regenradar voor elk land.", "Nieuws uit uw eigen stad staat bovenaan bij ‘Dichtbij huis’.",
-           "Uw eigen stijl: kleur, lettertype, ruimte en grotere knoppen.", "Voetbal live staat altijd in de onderbalk."],
+  "10.7": [["beter", "Opent u de app weer via het pictogram rechtsonder of via een melding, dan opent hij weer op het hele scherm."],
+           ["nieuw", "De eerste keer dat u het venster sluit, laat de app met een tekening zien waar hij blijft en wat hij doet."],
+           ["beter", "Bij ‘Wat is er nieuw’ ziet u nu of iets nieuw is, verbeterd, of een opgeloste fout."]],
+  "10.6": [["nieuw", "Sluit u het venster, dan blijft de app heel zuinig rechtsonder bij het pijltje klaarstaan. Zo krijgt u ook meldingen als het venster dicht is."],
+           ["nieuw", "Meldingen komen nu van de app zelf. Klik op een melding over nieuws en dat artikel gaat meteen open."],
+           ["opgelost", "Bij een update haalt de app altijd de allernieuwste versie op."]],
+  "10.5": [["opgelost", "Na een update blijven uw woonplaats en andere instellingen bewaard. De app maakt nu ook een reservekopie."],
+           ["opgelost", "‘Wat is er nieuw’ laat alleen zien wat er veranderd is sinds uw vorige versie."],
+           ["beter", "Bij een update ruimt de app de bestanden van de oude versie op."]],
+  "10.4": [["nieuw", "Nieuw spel: het Woordspel. Leg woorden op het bord tegen de computer, in het Nederlands, Engels, Duits of Frans."],
+           ["nieuw", "Schaken, dammen en het woordspel hebben nu tien standen, van Beginner tot Meester. De app stelt zelf een stand voor die bij u past."],
+           ["nieuw", "Leren schaken heeft nu 50 lessen, met eindspelen, matpatronen en vijf beroemde partijen om na te spelen."],
+           ["nieuw", "Bij ‘Mijn partijen’ kijkt u uw gespeelde partijen later rustig terug, met uitleg van de computer."],
+           ["nieuw", "Een vriendelijke melding om te spelen, zoals ‘Zin in een lekker potje schaken?’. Klik erop en het spel opent. Instellen bij Instellingen, Nieuws en voorpagina."],
+           ["nieuw", "Elke maandag een weekoverzicht van wat u gespeeld heeft."]],
+  "10.3": [["nieuw", "Onderaan bij Instellingen kunt u nu zelf controleren of er een nieuwe versie is."],
+           ["beter", "Dit is de eerste update via GitHub. Werkt dit, dan krijgt u voortaan elke nieuwe versie vanzelf."]],
+  "10.2": [["beter", "De instellingen zijn verdeeld in vijf onderwerpen. Klik bovenaan op een onderwerp."],
+           ["opgelost", "Weerwaarschuwingen staan nu helemaal in uw eigen taal, ook in de meldingen van Windows."],
+           ["nieuw", "Bij de eerste start kunt u meteen uw kleur, lettertype en de voorpagina kiezen."],
+           ["nieuw", "Na een update ziet u wat er nieuw is. Onderaan bij Instellingen staat welke versie u heeft."]],
+  "10.1": [["nieuw", "Regenradar voor elk land."],
+           ["beter", "Nieuws uit uw eigen stad staat bovenaan bij ‘Dichtbij huis’."],
+           ["nieuw", "Uw eigen stijl: kleur, lettertype, ruimte en grotere knoppen."],
+           ["beter", "Voetbal live staat altijd in de onderbalk."]],
 };
+/* Tekst van een GitHub-release: regels die beginnen met Nieuw:, Verbeterd: of Opgelost: krijgen een label */
+function notitiesHTML(tekst){
+  const herken = r => { const m = /^\s*[-*•]?\s*(nieuw|new|neu|nouveau|verbeterd|improved|beter|verbessert|amélioré|opgelost|fix(?:ed)?|bug ?fix|behoben|corrigé)\s*[:\-–]\s*(.+)$/i.exec(r);
+    if (!m) return null; const w = m[1].toLowerCase();
+    return [/^(nieuw|new|neu|nouveau)/.test(w) ? "nieuw" : /^(verbeterd|improved|beter|verbessert|amélioré)/.test(w) ? "beter" : "opgelost", m[2]]; };
+  const regels = String(tekst).split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+  if (!regels.some(herken)) return `<p class="wnnotities">${esc(tekst)}</p>`;
+  return `<ul>${regels.map(r => { const h = herken(r) || ["nieuw", r.replace(/^[-*•]\s*/, "")];
+    return `<li><span class="wnsoort ${h[0]}">${esc(t(WN_SOORT[h[0]]))}</span><span class="wntekst">${esc(h[1])}</span></li>`; }).join("")}</ul>`;
+}
 function versieGetal(v){ return String(v || "0").split(".").map(n => parseInt(n, 10) || 0).reduce((a, n, i) => a + n * Math.pow(1000, 2 - i), 0); }
 /* handmatig = via de knop bij Instellingen. Geeft true terug als er iets getoond wordt. */
 function watIsNieuw(handmatig){
@@ -364,11 +381,13 @@ function watIsNieuw(handmatig){
   const versies = Object.keys(WAT_NIEUW).filter(v => versieGetal(v) > vanaf && versieGetal(v) <= versieGetal(nu)).sort((a, b) => versieGetal(b) - versieGetal(a)).slice(0, handmatig ? 20 : 6);
   const notities = (I.update_notities && I.update_notities.versie === nu && !WAT_NIEUW[nu]) ? I.update_notities.tekst : "";
   if (!versies.length && !notities){ if (handmatig) toast(t("U heeft versie") + " " + nu); return false; }
-  const html = `<div class="watnieuw">${notities ? `<div class="wnversie"><h3 class="notrans">${esc(t("Versie"))} ${esc(nu)}</h3><p class="wnnotities">${esc(notities)}</p></div>` : ""}
-    ${versies.map(v => `<div class="wnversie"><h3 class="notrans">${esc(t("Versie"))} ${esc(v)}</h3><ul>${WAT_NIEUW[v].map(r => `<li>${ic("vink")}<span>${esc(r)}</span></li>`).join("")}</ul></div>`).join("")}</div>`;
+  const html = `<div class="watnieuw">${notities ? `<div class="wnversie"><h3 class="notrans">${esc(t("Versie"))} ${esc(nu)}</h3>${notitiesHTML(notities)}</div>` : ""}
+    ${versies.map(v => `<div class="wnversie"><h3 class="notrans">${esc(t("Versie"))} ${esc(v)}</h3><ul>${WAT_NIEUW[v].map(r => {
+      const [soort, tekst] = Array.isArray(r) ? r : ["nieuw", r];
+      return `<li><span class="wnsoort ${soort}">${esc(t(WN_SOORT[soort] || "Nieuw"))}</span><span class="wntekst">${esc(tekst)}</span></li>`; }).join("")}</ul></div>`).join("")}</div>`;
   GELUID.speel("klaar");
   dialoog(handmatig ? "Wat is er nieuw?" : "De app is bijgewerkt", (handmatig ? "" : `<p>${esc(t("U heeft nu versie"))} <b class="notrans">${esc(nu)}</b>. ${esc(t("Dit is er veranderd:"))}</p>`) + html,
-    [{t:"Voorlezen", ic:"luid", f:() => { leesVoor([...document.querySelectorAll(".watnieuw li span, .wnnotities")].map(e => e.textContent).join(" ")); return false; }},
+    [{t:"Voorlezen", ic:"luid", f:() => { leesVoor([...document.querySelectorAll(".watnieuw li .wntekst, .wnnotities")].map(e => e.textContent).join(" ")); return false; }},
      {t:"Fijn, verder", ic:"vink", hoofd:true, f:() => stopSpraak()}]);
   return true;
 }

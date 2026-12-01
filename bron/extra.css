@@ -337,3 +337,29 @@ body.anim .radarpunt{animation:radarpols 2s ease-out infinite}
 .wnversie li{display:flex;gap:.6rem;align-items:flex-start;line-height:1.45}
 .wnversie li svg{width:1.3rem;height:1.3rem;flex:none;margin-top:.1rem;color:#2E7D32}
 .wnnotities{white-space:pre-line}
+/* ===== Uitleg: de app blijft rechtsonder klaarstaan ===== */
+.aguitleg .dialoogkaart{max-width:min(46rem,94vw)}
+.agtekening{display:block;width:100%;height:auto;margin:.2rem 0 1rem}
+.ag-scherm{fill:#DCE8F5;stroke:var(--lijn)}
+body.donker .ag-scherm{fill:#22303F}
+.ag-balk{fill:#1F2933}.ag-start{fill:#4C8DF6}.ag-ander{fill:#5B6775}
+.ag-pijlvak{fill:#3A4654;stroke:#FFC53D;stroke-width:3}
+.ag-pijl{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ag-klok{fill:#fff;font:600 13px system-ui,sans-serif;text-anchor:middle}.ag-klok.klein{font-size:11px;font-weight:400}
+.ag-vak rect:first-child{fill:#2B3642}
+.ag-ring{fill:none;stroke:#FFC53D;stroke-width:3}
+.ag-melding rect:first-child{fill:#fff;stroke:#C9D3DE}
+body.donker .ag-melding rect:first-child{fill:#2B3642;stroke:#46525F}
+.ag-titel{font:700 14px system-ui,sans-serif;fill:#17212F}body.donker .ag-titel{fill:#F2F3F5}
+.ag-lijn{fill:#C9D3DE}body.donker .ag-lijn{fill:#56626F}
+.ag-wijzer{fill:#fff;stroke:#17212F;stroke-width:2;stroke-linejoin:round}
+.ag-nr{fill:#FFC53D}.ag-nrtekst{font:800 16px system-ui,sans-serif;fill:#17212F;text-anchor:middle}
+body.anim .ag-ring,body.anim .ag-pijlvak{animation:agpols 1.6s ease-in-out infinite}
+@keyframes agpols{50%{stroke-width:5}}
+.agstappen{list-style:none;margin:0;padding:0;display:grid;gap:.7rem}
+.agstappen li{display:flex;gap:.8rem;align-items:flex-start;line-height:1.5}
+.agstappen b{display:grid;place-items:center;flex:none;width:1.9rem;height:1.9rem;border-radius:50%;background:#FFC53D;color:#17212F}
+/* ===== Wat is er nieuw: soort verandering ===== */
+.wnsoort{flex:none;display:inline-block;min-width:6.2rem;text-align:center;padding:.08rem .5rem;border-radius:999px;font-size:.82rem;font-weight:700;margin-top:.12rem}
+.wnsoort.nieuw{background:#E3F4E6;color:#1E6B34}.wnsoort.beter{background:#E3EEFB;color:#1D4A87}.wnsoort.opgelost{background:#FFF0D6;color:#8A5300}
+body.donker .wnsoort.nieuw{background:#1F3A27;color:#9BE3AE}body.donker .wnsoort.beter{background:#1F2F45;color:#A9C8F5}body.donker .wnsoort.opgelost{background:#3D2F17;color:#FFD38A}
