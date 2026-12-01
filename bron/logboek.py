@@ -31,7 +31,22 @@ def start_logboek():
     if hasattr(threading, "excepthook"):
         threading.excepthook = lambda a: LOG.error(
             "Fout in een achtergrondtaak:\n%s", "".join(traceback.format_exception(a.exc_type, a.exc_value, a.exc_traceback)))
+    # harde crashes (buiten Python om) komen in crash.txt terecht, zodat we kunnen zien wat er misging
+    try:
+        import faulthandler
+        pad = os.path.join(data_map(), "crash.txt")
+        if os.path.exists(pad) and os.path.getsize(pad) > 200_000:
+            os.remove(pad)
+        CRASH["fh"] = open(pad, "a", encoding="utf-8")
+        CRASH["fh"].write(f"--- gestart {time.strftime('%Y-%m-%d %H:%M:%S')} (pid {os.getpid()})\n")
+        CRASH["fh"].flush()
+        faulthandler.enable(file=CRASH["fh"], all_threads=True)
+    except Exception:
+        pass
     return LOGBOEK_PAD
+
+
+CRASH = {}
 
 
 def laatste_regels(n=250):

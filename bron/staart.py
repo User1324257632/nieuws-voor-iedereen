@@ -359,6 +359,7 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
         return " ".join(klassen)
 
     def api_start(self, q, b):
+        VENSTER["leeg"] = False          # de app zelf staat (weer) in het venster
         self.zenders_bijwerken()
         return {"inst": self.inst, "menu": self.menu(), "weer_kort": self.weer_kort(), "versie": self.versie,
                 "systeem_donker": systeem_donker(), "eigen_venster": VENSTER.get("w") is not None,
@@ -861,6 +862,12 @@ class Verzoek(BaseHTTPRequestHandler):
                     return self._stuur(403, "Geen toegang", "text/plain; charset=utf-8")
                 return self._stuur(200, PAGINA.replace("__TOKEN__", d.token).replace("__BODYKLASSE__", d.body_klasse()),
                                    "text/html; charset=utf-8")
+            if u.path == "/slaap":
+                # heel lichte pagina terwijl de app op de achtergrond staat (in plaats van about:blank,
+                # zodat het venster daarna altijd weer netjes de app kan laden)
+                if q.get("t") != d.token:
+                    return self._stuur(403, b"", "text/plain")
+                return self._stuur(200, SLAAP_PAGINA.replace("__TOKEN__", d.token), "text/html; charset=utf-8")
             if u.path == "/favicon.ico":
                 return self._stuur(204, b"", "image/x-icon")
             if u.path == "/spraak":
@@ -981,10 +988,10 @@ def naar_achtergrond():
     except Exception:
         LOG.exception("Venster verbergen lukte niet")
     try:
-        w.load_url("about:blank")        # geen pagina meer in het geheugen: geen radio, geen klok, geen animaties
+        w.load_url(slaap_url())          # bijna lege pagina: geen radio, geen klok, geen animaties
         VENSTER["leeg"] = True
     except Exception:
-        pass
+        LOG.exception("Pagina leegmaken lukte niet")
     dienst = Verzoek.dienst
     if dienst is not None and not dienst.archief.meta("achtergrond_uitgelegd"):
         dienst.archief.meta("achtergrond_uitgelegd", "1")
@@ -992,46 +999,100 @@ def naar_achtergrond():
         toon_windows_melding(APP_NAAM, tekst)
 
 
-def toon_venster(doel=None):
-    """Het venster (weer) laten zien, eventueel meteen met een bepaald artikel of spel."""
-    w = VENSTER.get("w")
-    dienst = Verzoek.dienst
-    if w is None:
-        if dienst is not None and doel:
-            dienst.open_doel = doel
+SLAAP_PAGINA = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nieuws voor Iedereen</title>
+<style>html,body{margin:0;height:100%;background:#1D4A87}</style></head><body><script>
+/* komt het venster weer in beeld (na verborgen te zijn geweest), dan meteen de app zelf laden */
+let wasWeg = document.visibilityState !== "visible";
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible"){ wasWeg = true; return; }
+  if (wasWeg && !window._weg){ window._weg = true; location.replace("/?t=__TOKEN__&wakker=1"); }
+});
+</script></body></html>"""
+
+TOON_SLOT = threading.Lock()
+
+
+def slaap_url():
+    return VENSTER["url"].split("?")[0].rstrip("/") + "/slaap?" + VENSTER["url"].split("?", 1)[1]
+
+
+def _native_tonen():
+    """Noodroute: het venster rechtstreeks via Windows tevoorschijn halen."""
+    if not sys.platform.startswith("win"):
         return
     try:
-        if VENSTER.get("leeg"):
-            url = VENSTER["url"] + (f"&doel={urllib.parse.quote(doel, safe='')}" if doel else "")
-            w.load_url(url)
-            VENSTER["leeg"] = False
-        elif doel and dienst is not None:
-            dienst.open_doel = doel
-            try:
-                w.evaluate_js("statusNu(); true")
-            except Exception:
-                pass
-        w.show()
-        # weer groot openen, zoals bij het opstarten (en volledig scherm als dat aan stond)
+        u32 = ctypes.windll.user32
+        u32.FindWindowW.restype = ctypes.c_void_p
+        u32.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+        hwnd = u32.FindWindowW(None, VENSTER.get("titel") or APP_NAAM)
+        if hwnd:
+            u32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            u32.SetForegroundWindow.argtypes = [ctypes.c_void_p]
+            u32.ShowWindow(hwnd, 3)          # SW_SHOWMAXIMIZED
+            u32.SetForegroundWindow(hwnd)
+    except Exception:
+        LOG.exception("Venster via Windows tonen lukte niet")
+
+
+def toon_venster(doel=None):
+    """Het venster (weer) laten zien, eventueel meteen met een bepaald artikel of spel.
+    Elke stap apart beveiligd: lukt er één niet, dan gaan de andere gewoon door. Nooit twee tegelijk
+    (een dubbelklik op het pictogram gaf eerder drie keer tegelijk deze route)."""
+    w = VENSTER.get("w")
+    dienst = Verzoek.dienst
+    if dienst is not None and doel:
+        dienst.open_doel = doel          # de app opent dit vanzelf bij de eerstvolgende status-vraag
+    if w is None:
+        return
+    if not TOON_SLOT.acquire(blocking=False):
+        return
+    try:
+        was_leeg = VENSTER.get("leeg")
+        LOG.info("Venster tonen (stond op de achtergrond: %s)", bool(was_leeg))
+        # 1. eerst zichtbaar maken (de slaappagina laadt dan zelf de app)
+        try:
+            w.show()
+        except Exception:
+            LOG.exception("Venster tonen lukte niet")
+            _native_tonen()
         try:
             w.maximize()
         except Exception:
-            try:
-                w.restore()
-            except Exception:
-                pass
-        if Verzoek.dienst is not None and Verzoek.dienst.inst.get("tv_modus") and not VENSTER.get("vol"):
+            LOG.exception("Venster groot maken lukte niet")
+        # 2. volledig scherm terug als dat aan stond (of in de tv-stand)
+        if dienst is not None and dienst.inst.get("tv_modus") and not VENSTER.get("vol"):
             VENSTER["vol_terug"] = True
-        if VENSTER.pop("vol_terug", False):
+        if VENSTER.pop("vol_terug", False) and not VENSTER.get("vol"):
             try:
                 w.toggle_fullscreen()
                 VENSTER["vol"] = True
             except Exception:
+                LOG.exception("Volledig scherm terugzetten lukte niet")
+        # 3. even naar voren halen
+        try:
+            w.on_top = True
+            time.sleep(1.0)
+            w.on_top = False
+        except Exception:
+            pass
+        # 4. heeft de slaappagina de app niet zelf geladen? Dan alsnog vanuit hier
+        if was_leeg:
+            for _ in range(20):
+                if not VENSTER.get("leeg"):
+                    break
+                time.sleep(0.1)
+            if VENSTER.get("leeg"):
+                try:
+                    w.load_url(VENSTER["url"] + "&wakker=1")
+                except Exception:
+                    LOG.exception("App opnieuw laden lukte niet")
+        elif doel:
+            try:
+                w.evaluate_js("statusNu(); true")
+            except Exception:
                 pass
-        w.on_top = True
-        threading.Timer(1.2, lambda: setattr(w, "on_top", False)).start()
-    except Exception:
-        LOG.exception("Venster tonen lukte niet")
+    finally:
+        TOON_SLOT.release()
 
 
 def zet_tv_scherm(aan):
@@ -1148,8 +1209,9 @@ def open_venster(url, dienst):
                 VENSTER["vol"] = True
             if verborgen:
                 VENSTER["leeg"] = True
+            VENSTER["titel"] = titel
             try:
-                VENSTER["w"] = webview.create_window(titel, "about:blank" if verborgen else url, maximized=True, min_size=(1000, 680),
+                VENSTER["w"] = webview.create_window(titel, slaap_url() if verborgen else url, maximized=True, min_size=(1000, 680),
                                                      background_color="#1D4A87", text_select=True,
                                                      confirm_close=not eigen_vraag and not tv, hidden=verborgen, fullscreen=tv)
             except TypeError:
@@ -1202,17 +1264,90 @@ def main():
         raise
 
 
-def al_open():
-    """Draait de app al (bijvoorbeeld op de achtergrond)? Dan dat venster tonen en hier stoppen."""
+def _vraag_toon(d):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # nooit via een proxy naar onszelf
+    req = urllib.request.Request(f"http://127.0.0.1:{int(d['poort'])}/api/toon", data=b"{}", method="POST",
+                                 headers={"X-Token": str(d["token"]), "Content-Type": "application/json"})
+    with opener.open(req, timeout=4) as r:
+        return r.status == 200
+
+
+def _proces_leeft(pid):
+    if not sys.platform.startswith("win"):
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError:
+            return False
     try:
-        with open(os.path.join(data_map(), "draait.json"), encoding="utf-8") as fh:
-            d = json.load(fh)
-        req = urllib.request.Request(f"http://127.0.0.1:{int(d['poort'])}/api/toon", data=b"{}", method="POST",
-                                     headers={"X-Token": str(d["token"]), "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=2) as r:
-            return r.status == 200
+        k32 = ctypes.windll.kernel32
+        k32.OpenProcess.restype = ctypes.c_void_p
+        h = k32.OpenProcess(0x1000, False, int(pid))        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        k32.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
+        ok = k32.GetExitCodeProcess(ctypes.c_void_p(h), ctypes.byref(code))
+        k32.CloseHandle.argtypes = [ctypes.c_void_p]
+        k32.CloseHandle(ctypes.c_void_p(h))
+        return bool(ok) and code.value == 259               # STILL_ACTIVE
     except Exception:
-        return False
+        return True
+
+
+ENKEL = {"mutex": None}
+
+
+def _pak_slot():
+    """Eén app tegelijk: een Windows-'mutex' met een vaste naam. Geeft False als een andere app hem al heeft."""
+    if not sys.platform.startswith("win"):
+        return True
+    try:
+        k32 = ctypes.windll.kernel32
+        k32.CreateMutexW.restype = ctypes.c_void_p
+        k32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p]
+        h = k32.CreateMutexW(None, False, "Local\\NieuwsVoorIedereen-een-app")
+        al = k32.GetLastError() == 183                       # ERROR_ALREADY_EXISTS
+        ENKEL["mutex"] = h                                   # openhouden zolang de app draait
+        return not al
+    except Exception:
+        return True
+
+
+def al_open():
+    """Draait de app al (bijvoorbeeld op de achtergrond)? Dan dat venster tonen en hier stoppen.
+    Reageert de andere app niet, dan wordt die opgeruimd en start deze gewoon."""
+    vrij = _pak_slot()
+    pad = os.path.join(data_map(), "draait.json")
+    try:
+        with open(pad, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except Exception:
+        d = None
+    if vrij and not (d and d.get("pid") and int(d["pid"]) != os.getpid() and _proces_leeft(int(d["pid"]))):
+        return False                                         # er draait niets anders
+    for poging in range(5 if not vrij else 2):
+        if d:
+            try:
+                if _vraag_toon(d):
+                    return True
+            except Exception:
+                pass
+        time.sleep(1.5)
+        try:                                                 # misschien was de andere app net aan het opstarten
+            with open(pad, encoding="utf-8") as fh:
+                d = json.load(fh)
+        except Exception:
+            pass
+    # de andere app reageert niet: die hangt. Opruimen, zodat deze het overneemt.
+    if d and d.get("pid") and int(d["pid"]) != os.getpid():
+        LOG.warning("Andere app (pid %s) reageerde niet; die wordt gestopt", d["pid"])
+        try:
+            subprocess.run(["taskkill", "/PID", str(int(d["pid"])), "/F"], capture_output=True, timeout=10,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except Exception:
+            pass
+    return False
 
 
 def _main():

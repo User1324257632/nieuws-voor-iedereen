@@ -328,6 +328,11 @@ async function ochtendCheck(altijd){
 /* Soort verandering: nieuw = iets nieuws toegevoegd, beter = verbeterd, opgelost = een fout opgelost */
 const WN_SOORT = {nieuw:"Nieuw", beter:"Verbeterd", opgelost:"Opgelost"};
 const WAT_NIEUW = {
+  "10.11": [["beter", "Woordspel: tijdens het leggen ziet u alleen hoeveel punten uw zet waard is. Of het woord goed is, ziet u pas als u op Leggen klikt."],
+            ["beter", "Woordspel: ligt een letter op een speciaal vakje, dan schemert dat vakje er een beetje doorheen."],
+            ["beter", "Woordspel: de letters van de laatste zet hebben een donkerdere kleur in plaats van een blauw randje."]],
+  "10.10": [["opgelost", "Opent u de app via het pictogram op het bureaublad terwijl hij nog rechtsonder klaarstond, dan komt nu het bestaande venster terug in plaats van een tweede app."],
+            ["opgelost", "Openen via het pictogram rechtsonder bij het pijltje liep soms vast. Dat is opgelost."]],
   "10.9": [["nieuw", "Tv-stand: voor een computer aan de tv. De app staat altijd op het hele scherm, kan niet per ongeluk dicht, werkt met alleen de muis (met een toetsenbord op het scherm) en heeft geen radio en tv kijken. Aanzetten bij Instellingen, Uiterlijk en letters."],
            ["nieuw", "Valt de rand van het beeld weg op de tv? In de tv-stand maakt u het beeld iets kleiner, met een gele rand om te controleren."],
            ["beter", "De app kijkt nu elk uur of er een nieuwe versie is, niet alleen bij het opstarten."]],

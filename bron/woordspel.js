@@ -336,7 +336,8 @@ function wsTeken(){
   const g = S.ws, el = $("#spelvol"); if (!g || !el) return;
   const W = wsWaarden(g.taal), boek = WS_BOEK[g.taal];
   const mijnBeurt = g.beurt === "mens" && !g.uitkomst && !g.denkt;
-  const voorbeeld = g.gelegd.length ? wsBeoordeel(g, g.gelegd, boek) : null;
+  /* tijdens het leggen alleen de punten; of het woord bestaat, blijkt pas bij 'Leggen' */
+  const voorbeeld = g.gelegd.length ? wsBeoordeel(g, g.gelegd, null) : null;
   const laatste = new Set(g.laatste || []);
   const naam = {mens:t("U"), comp:t("Computer")};
   el.innerHTML = `<div class="spvol-binnen ws" style="--c:#B5651D">
@@ -344,9 +345,9 @@ function wsTeken(){
       <div class="spvol-titel"><span class="smicoon">${ic("letters")}</span><b>Woordspel</b><span class="wstaal notrans">${vlag(WS_TALEN[g.taal].vlag)}</span></div>
       <div class="wsscores"><div class="wsscore${g.beurt === "mens" && !g.uitkomst ? " aan" : ""}"><span>${esc(naam.mens)}</span><b class="notrans">${g.score.mens}</b></div>
         <div class="wsscore${g.beurt === "comp" && !g.uitkomst ? " aan" : ""}"><span>${esc(naam.comp)} <em>${esc(t(niveauNaam(g.opties.niveau)))}</em></span><b class="notrans">${g.score.comp}</b>${g.denkt ? `<span class="spdenkt"><span class="laadstip"><i></i><i></i><i></i></span>denkt na</span>` : ""}</div></div>
-      <div class="spelstatus ${voorbeeld ? (voorbeeld.ok ? "gewonnen" : "verloren") : ""}" aria-live="polite">${wsStatusTekst(g, voorbeeld)}</div>
+      <div class="spelstatus ${g.fout && g.gelegd.length ? "verloren" : ""}" aria-live="polite">${wsStatusTekst(g, voorbeeld)}</div>
       <div class="spvol-knoppen wsknoppen">
-        <button class="knop hoofd groot" type="button" id="wsleg" ${mijnBeurt && voorbeeld && voorbeeld.ok ? "" : "disabled"}>${ic("vink")} Leggen${voorbeeld && voorbeeld.ok ? ` <span class="notrans">(${voorbeeld.punten})</span>` : ""}</button>
+        <button class="knop hoofd groot" type="button" id="wsleg" ${mijnBeurt && g.gelegd.length ? "" : "disabled"}>${ic("vink")} Leggen${voorbeeld && voorbeeld.ok ? ` <span class="notrans">(${voorbeeld.punten})</span>` : ""}</button>
         <button class="knop" type="button" id="wsterug" ${g.gelegd.length ? "" : "disabled"}>${ic("vorig")} Terughalen</button>
         <button class="knop" type="button" id="wshussel" ${mijnBeurt ? "" : "disabled"}>${ic("vernieuw")} Husselen</button>
         <button class="knop" type="button" id="wstip" ${mijnBeurt ? "" : "disabled"}>${ic("lamp")} Tip</button>
@@ -362,7 +363,7 @@ function wsTeken(){
         const nieuw = g.gelegd.find(x => x.i === i), b = WS_BONUS[i];
         const kl = ["wsvak", b ? "b" + b : "", i === WS_MIDDEN ? "midden" : ""];
         if (tg) return `<button type="button" class="${kl.join(" ")} vol${laatste.has(i) ? " recent" : ""}" data-vak="${i}" aria-label="${esc(tg.l)}">${wsTegel(tg.l, tg.blanco, W)}</button>`;
-        if (nieuw) return `<button type="button" class="${kl.join(" ")} vol nieuw${voorbeeld && !voorbeeld.ok ? " fout" : ""}" data-vak="${i}" aria-label="${esc(nieuw.l)}">${wsTegel(nieuw.l, nieuw.blanco, W)}</button>`;
+        if (nieuw) return `<button type="button" class="${kl.join(" ")} vol nieuw${g.fout ? " fout" : ""}" data-vak="${i}" aria-label="${esc(nieuw.l)}">${wsTegel(nieuw.l, nieuw.blanco, W)}</button>`;
         return `<button type="button" class="${kl.join(" ")}" data-vak="${i}">${i === WS_MIDDEN ? "★" : b ? `<span class="notrans">${b[0] === "L" ? t("L") : t("W")}×${b[1]}</span>` : ""}</button>`;
       }).join("")}</div>
       <div class="wsrek" aria-label="Uw letters">${g.rek.mens.map((l, k) => `<button type="button" class="wsrektegel${g.sel === k ? " gekozen" : ""}${g.gelegd.some(x => x.rek === k) ? " weg" : ""}" data-rek="${k}" ${g.gelegd.some(x => x.rek === k) ? "disabled" : ""}>${wsTegel(l, false, W)}</button>`).join("")}</div>
@@ -377,9 +378,13 @@ function wsTeken(){
 function wsStatusTekst(g, v){
   if (g.uitkomst) return esc(g.uitkomst === "mens" ? t("U heeft gewonnen!") : g.uitkomst === "comp" ? t("De computer heeft gewonnen.") : t("Gelijkspel!"));
   if (g.denkt) return esc(t("De computer zoekt een woord…"));
+  if (g.fout && g.gelegd.length){
+    const f = g.fout;
+    return esc(t(f.split(":")[0]) + (f.includes(":") ? ":" : "")) + (f.includes(":") ? ` <b class="notrans">${esc(f.split(":")[1])}</b>` : "");
+  }
   if (v){
-    if (v.ok) return `${esc(t("Goed!"))} <b class="notrans">${v.woorden.map(w => esc(w.woord)).join(", ")}</b>: <span class="notrans">${v.punten}</span> ${esc(t("punten"))}${v.bingo ? ` (${esc(t("alle letters"))} +${WS_BINGO})` : ""}.`;
-    return esc(t(v.fout.split(":")[0]) + (v.fout.includes(":") ? ":" : "")) + (v.fout.includes(":") ? ` <b class="notrans">${esc(v.fout.split(":")[1])}</b>` : "");
+    if (v.ok) return `${esc(t("Waarde van uw zet"))}: <b class="notrans">${v.punten}</b> ${esc(t("punten"))}${v.bingo ? ` (${esc(t("alle letters"))} +${WS_BINGO})` : ""}. ${esc(t("Klik op Leggen om uw woord te controleren."))}`;
+    return esc(t("Klik op Leggen om uw woord te controleren."));
   }
   const c = (g.chat || [])[g.chat.length - 1];
   return c ? `<span class="notrans">${esc(c)}</span>` : esc(t("U bent aan de beurt."));
@@ -395,6 +400,7 @@ window.addEventListener("resize", () => { if (S.ws && $("#spelvol .wsmidden")) w
 function wsVakKlik(i){
   const g = S.ws; if (!g || g.beurt !== "mens" || g.uitkomst || g.denkt) return;
   const k = g.gelegd.findIndex(t => t.i === i);
+  g.fout = null;
   if (k >= 0){ g.gelegd.splice(k, 1); GELUID.speel("tik"); wsTeken(); return; }
   if (g.bord[i]) return;
   let sel = g.sel;
@@ -409,7 +415,7 @@ function wsVakKlik(i){
 }
 function wsTerughalen(stil){
   const g = S.ws; if (!g) return;
-  g.gelegd = []; g.sel = -1;
+  g.gelegd = []; g.sel = -1; g.fout = null;
   if (!stil){ GELUID.speel("tik"); wsTeken(); }
 }
 function wsHussel(){
@@ -421,7 +427,8 @@ function wsHussel(){
 function wsLeg(){
   const g = S.ws, boek = WS_BOEK[g.taal];
   const v = wsBeoordeel(g, g.gelegd, boek);
-  if (!v.ok){ GELUID.speel("fout"); toast(v.fout); return; }
+  if (!v.ok){ g.fout = v.fout; GELUID.speel("fout"); toast(v.fout); wsTeken(); return; }
+  g.fout = null;
   wsVoerUit("mens", g.gelegd.map(t => ({i:t.i, l:t.l, blanco:t.blanco})), v);
 }
 function wsVoerUit(wie, gelegd, v){

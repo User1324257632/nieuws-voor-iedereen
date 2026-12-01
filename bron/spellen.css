@@ -346,13 +346,16 @@ body.donker .ptuitslag.gewonnen{background:#1F3A27;color:#9BE3AE}body.donker .pt
 .wsvak.bW2{background:#F6C3BF;color:#8E2B22}.wsvak.bW3{background:#D9473B;color:#fff}
 .wsvak.midden{background:#F6C3BF;color:#8E2B22;font-size:calc(var(--vak) * .5)}
 .wsvak:hover:not(.vol){outline:3px solid var(--c);outline-offset:-3px}
-.wstegel{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:5px;background:linear-gradient(#FCE7B6,#F2CF86);color:#3B2A12;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.wstegel{--t1:#FCE7B6;--t2:#F2CF86;position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:5px;background:linear-gradient(var(--t1),var(--t2));color:#3B2A12;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
 .wstegel b{font-size:calc(var(--vak) * .56);line-height:1;font-weight:800}
 .wstegel i{position:absolute;right:8%;bottom:4%;font-style:normal;font-size:calc(var(--vak) * .26);font-weight:700}
 .wstegel.blanco b{color:#8A6D3B}
-.wsvak.nieuw .wstegel{background:linear-gradient(#FFF6C9,#FFE07A);box-shadow:0 0 0 3px #2E7D32,inset 0 -3px 0 rgba(0,0,0,.18)}
+/* zojuist neergelegd (nog niet gecontroleerd): licht; laatste zet: donkerder; geen gekleurde randjes meer */
+.wsvak.nieuw .wstegel{--t1:#FFFBE6;--t2:#FFEFB0}
 .wsvak.nieuw.fout .wstegel{box-shadow:0 0 0 3px #C62828,inset 0 -3px 0 rgba(0,0,0,.18)}
-.wsvak.recent .wstegel{box-shadow:0 0 0 3px #3E8FC7,inset 0 -3px 0 rgba(0,0,0,.18)}
+.wsvak.recent .wstegel{--t1:#E9AE4E;--t2:#D18C22;color:#2A1A05}
+/* een letter op een speciaal vakje: het vakje schemert er een beetje doorheen */
+.wsvak.vol:is(.bL2,.bL3,.bW2,.bW3,.midden) .wstegel{background:linear-gradient(color-mix(in srgb,var(--t1) 70%,transparent),color-mix(in srgb,var(--t2) 70%,transparent))}
 .wsrek{display:flex;gap:.45rem;justify-content:center;padding:.5rem .7rem;border-radius:.9rem;background:#6B5641}
 .wsrektegel{width:calc(var(--vak) * 1.45);height:calc(var(--vak) * 1.45);min-width:3rem;min-height:3rem;padding:0;border:0;background:none;cursor:pointer;--vak:max(var(--vak,40px),36px);border-radius:7px}
 .wsrektegel .wstegel b{font-size:calc(var(--vak) * .8)}.wsrektegel .wstegel i{font-size:calc(var(--vak) * .34)}

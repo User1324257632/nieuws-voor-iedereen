@@ -64,6 +64,10 @@ class Systeemvak:
         u32.TrackPopupMenu.restype = ctypes.c_int
         u32.AppendMenuW.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_size_t, wintypes.LPCWSTR]
         u32.CreatePopupMenu.restype = wintypes.HMENU
+        u32.DestroyMenu.argtypes = [wintypes.HMENU]
+        u32.SetForegroundWindow.argtypes = [wintypes.HWND]
+        u32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+        u32.PostQuitMessage.argtypes = [ctypes.c_int]
         u32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
         u32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
         u32.LoadIconW.argtypes = [wintypes.HINSTANCE, wintypes.LPVOID]
@@ -129,13 +133,16 @@ class Systeemvak:
         try:
             if msg == self.BERICHT:
                 gebeurtenis = lparam & 0xFFFF
-                if gebeurtenis in (self.WM_LBUTTONUP, self.WM_LBUTTONDBLCLK):
-                    threading.Thread(target=self.bij_openen, daemon=True).start()
+                if gebeurtenis == self.WM_LBUTTONUP:
+                    nu = time.time()
+                    if nu - getattr(self, "_laatst_open", 0) > 1.5:      # een dubbelklik telt als één keer
+                        self._laatst_open = nu
+                        threading.Thread(target=self._veilig, args=(self.bij_openen,), daemon=True).start()
                 elif gebeurtenis == self.WM_RBUTTONUP:
                     self._menu()
                 elif gebeurtenis == self.NIN_BALLOONUSERCLICK:
                     doel = self.laatste_doel
-                    threading.Thread(target=self.bij_klik_melding, args=(doel,), daemon=True).start()
+                    threading.Thread(target=self._veilig, args=(self.bij_klik_melding, doel), daemon=True).start()
                 return 0
             if msg == self.taakbalk_terug:          # Verkenner is opnieuw gestart: pictogram terugzetten
                 self._voeg_toe()
@@ -162,9 +169,16 @@ class Systeemvak:
         u32.PostMessageW(self.hwnd, self.WM_NULL, 0, 0)
         u32.DestroyMenu(menu)
         if keuze == self.MENU_OPEN:
-            threading.Thread(target=self.bij_openen, daemon=True).start()
+            threading.Thread(target=self._veilig, args=(self.bij_openen,), daemon=True).start()
         elif keuze == self.MENU_STOP:
-            threading.Thread(target=self.bij_stoppen, daemon=True).start()
+            threading.Thread(target=self._veilig, args=(self.bij_stoppen,), daemon=True).start()
+
+    @staticmethod
+    def _veilig(fn, *args):
+        try:
+            fn(*args)
+        except Exception:
+            LOG.exception("Actie vanuit het systeemvak mislukte")
 
     # ---- van buitenaf te gebruiken
     def melding(self, titel, tekst, doel=None):

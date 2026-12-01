@@ -488,7 +488,8 @@ class ExtraMixin:
     def api_toon(self, q, b):
         """Een tweede keer opgestart terwijl de app al op de achtergrond draait: dit venster tonen."""
         doel = str((b or {}).get("doel", ""))
-        toon_venster(doel if self.doel_ok(doel) else None)
+        # meteen antwoorden; het tonen zelf gebeurt ernaast (anders denkt de tweede start dat er niets draait)
+        threading.Thread(target=toon_venster, args=(doel if self.doel_ok(doel) else None,), daemon=True).start()
         return {"ok": True}
 
     def api_uitnodiging(self, q, b):
