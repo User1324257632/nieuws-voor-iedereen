@@ -328,6 +328,8 @@ async function ochtendCheck(altijd){
 /* Soort verandering: nieuw = iets nieuws toegevoegd, beter = verbeterd, opgelost = een fout opgelost */
 const WN_SOORT = {nieuw:"Nieuw", beter:"Verbeterd", opgelost:"Opgelost"};
 const WAT_NIEUW = {
+  "10.8": [["beter", "Kiest u bij een artikel ‘meer’ of ‘minder van dit soort’, dan ziet u een vinkje of kruisje. Dat blijft staan, ook als u het artikel later opnieuw opent. Nog een keer klikken maakt het ongedaan."],
+           ["nieuw", "Bij Instellingen kunt u kiezen of de app automatisch op de achtergrond start als de computer aangaat. Dat staat standaard aan."]],
   "10.7": [["beter", "Opent u de app weer via het pictogram rechtsonder of via een melding, dan opent hij weer op het hele scherm."],
            ["nieuw", "De eerste keer dat u het venster sluit, laat de app met een tekening zien waar hij blijft en wat hij doet."],
            ["beter", "Bij ‘Wat is er nieuw’ ziet u nu of iets nieuw is, verbeterd, of een opgeloste fout."]],

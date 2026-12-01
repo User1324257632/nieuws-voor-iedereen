@@ -239,7 +239,7 @@ STANDAARD_INSTELLINGEN = {
                   "opmerkelijk", "weer"],
     "interesses": [], "eigen_woorden": "", "afbeeldingen": True,
     "verversen_minuten": 15, "voorleessnelheid": "normaal", "eerste_start": True,
-    "startpagina": "home", "thema": "auto", "uitslagen": True, "regio_alleen_stad": False, "spel_meldingen": "1", "spel_moment": "middag", "gezien_versie": "", "vorige_versie": "", "achtergrond": True, "update_notities": {"versie": "", "tekst": ""},
+    "startpagina": "home", "thema": "auto", "uitslagen": True, "regio_alleen_stad": False, "spel_meldingen": "1", "spel_moment": "middag", "gezien_versie": "", "vorige_versie": "", "achtergrond": True, "opstarten": True, "update_notities": {"versie": "", "tekst": ""},
     "geluiden": True, "geluid_volume": "normaal", "animaties": True,
     "ochtendoverzicht": True, "ochtend_datum": "", "meldingen": True, "stem": "nl-NL-FennaNeural",
     "hulp_email": "", "eenvoudig": False, "meescrollen": True, "taal": "en", "land": "GB", "taalgekozen": False, "inst_versie": 0,

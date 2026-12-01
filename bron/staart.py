@@ -555,6 +555,7 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
         j["alineas"] = [a for a in (it.get("tekst") or "").split("\n\n") if a.strip()]
         j["meer_laden"] = bool(it.get("link")) and len(it.get("tekst") or "") < 600
         j["foto_groot"] = j["foto"]
+        j["oordeel"] = self.oordelen().get(it["id"])
         verwant = self.aanbeveler.gerelateerd(it)
         return {"item": j, "verwant": self.lijst_json(verwant)}
 
@@ -579,10 +580,32 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
             self.aanbeveler.leer(it, 2.0)
         return {"bewaard": aan, "menu": self.menu()}
 
+    GEWICHT_OORDEEL = {"meer": 2.5, "minder": -3.0}
+
+    def oordelen(self):
+        try:
+            return json.loads(self.archief.meta("oordelen") or "{}")
+        except Exception:
+            return {}
+
     def api_beoordeel(self, q, b):
+        """Meer of minder van dit soort. Blijft bij het artikel bewaard; nog eens klikken maakt het ongedaan."""
         it = self._artikel_of_fout(b.get("id", ""))
-        self.aanbeveler.leer(it, 2.5 if b.get("goed") else -3.0)
-        return {"ok": True}
+        nieuw = "meer" if b.get("goed") else "minder"
+        alle = self.oordelen()
+        oud = alle.get(it["id"])
+        if oud:                                   # het vorige oordeel eerst terugdraaien
+            self.aanbeveler.leer(it, -self.GEWICHT_OORDEEL[oud])
+        if oud == nieuw:
+            alle.pop(it["id"], None)
+            oordeel = None
+        else:
+            self.aanbeveler.leer(it, self.GEWICHT_OORDEEL[nieuw])
+            alle[it["id"]] = oordeel = nieuw
+        if len(alle) > 3000:
+            alle = dict(list(alle.items())[-3000:])
+        self.archief.meta("oordelen", json.dumps(alle))
+        return {"ok": True, "oordeel": oordeel}
 
     def api_leer(self, q, b):
         it = self.archief.artikel(b.get("id", ""))
@@ -728,8 +751,8 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
         bewaar_instellingen(nieuw)
         if land_anders:
             self.wissel_land(nieuw["land"])
-        if nieuw.get("achtergrond") != oud.get("achtergrond"):
-            zet_automatisch_starten(bool(nieuw.get("achtergrond")))
+        if nieuw.get("achtergrond") != oud.get("achtergrond") or nieuw.get("opstarten") != oud.get("opstarten"):
+            zet_automatisch_starten(bool(nieuw.get("achtergrond") and nieuw.get("opstarten")))
         if any(nieuw.get(x) != oud.get(x) for x in ("lat", "lon", "omroep")):
             with self.lock:
                 self.cache = {s: v for s, v in self.cache.items() if not s.startswith("regio")}
@@ -1186,7 +1209,7 @@ def _main():
             json.dump({"poort": server.server_address[1], "token": dienst.token, "pid": os.getpid()}, fh)
     except OSError:
         pass
-    zet_automatisch_starten(bool(dienst.inst.get("achtergrond", True)))
+    zet_automatisch_starten(bool(dienst.inst.get("achtergrond", True) and dienst.inst.get("opstarten", True)))
     if "--alleen-server" in sys.argv:  # handig om te testen
         print(url, flush=True)
         while True:

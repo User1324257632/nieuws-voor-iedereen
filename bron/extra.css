@@ -363,3 +363,12 @@ body.anim .ag-ring,body.anim .ag-pijlvak{animation:agpols 1.6s ease-in-out infin
 .wnsoort{flex:none;display:inline-block;min-width:6.2rem;text-align:center;padding:.08rem .5rem;border-radius:999px;font-size:.82rem;font-weight:700;margin-top:.12rem}
 .wnsoort.nieuw{background:#E3F4E6;color:#1E6B34}.wnsoort.beter{background:#E3EEFB;color:#1D4A87}.wnsoort.opgelost{background:#FFF0D6;color:#8A5300}
 body.donker .wnsoort.nieuw{background:#1F3A27;color:#9BE3AE}body.donker .wnsoort.beter{background:#1F2F45;color:#A9C8F5}body.donker .wnsoort.opgelost{background:#3D2F17;color:#FFD38A}
+/* ===== Meer of minder van dit soort: blijvend vinkje of kruisje ===== */
+.oordeelknop[aria-pressed="true"]#meer{background:#2E7D32;border-color:#2E7D32;color:#fff}
+.oordeelknop[aria-pressed="true"]#minder{background:#C62828;border-color:#C62828;color:#fff}
+.oordeelblok[data-oordeel="meer"] #minder,.oordeelblok[data-oordeel="minder"] #meer{opacity:.6}
+.oordeeltekst{display:flex;align-items:center;gap:.7rem;margin:.9rem 0 0;font-weight:600}
+.oordeeltekst:empty{display:none}
+.oordeelteken{display:grid;place-items:center;flex:none;width:2.4rem;height:2.4rem;border-radius:50%;color:#fff}
+.oordeelteken.meer{background:#2E7D32}.oordeelteken.minder{background:#C62828}
+.oordeelteken svg{width:1.5rem;height:1.5rem}

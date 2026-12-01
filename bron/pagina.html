@@ -843,13 +843,15 @@ function toonArtikel(v, d){
     <div class="byline"><span class="bylinebron">${esc(it.bron === "NOS" ? "NOS Nieuws" : it.bron)}</span><span>${ic("klok")} ${esc(it.moment || it.wanneer)}</span><span id="leestijd"></span></div>
     ${it.foto ? `<figure class="artfoto"><img src="${esc(it.foto)}" alt="" onerror="this.parentNode.remove()"><figcaption>Foto: ${esc(it.bron)}</figcaption></figure>` : ""}
     <div class="arttekst" id="arttekst"></div>
-    <section class="blok2"><h2>Wilt u meer van dit soort nieuws zien?</h2><div class="rij">
-      <button class="knop" type="button" id="meer">${ic("plus")} Ja, meer van dit soort</button><button class="knop" type="button" id="minder">${ic("min")} Nee, minder van dit soort</button></div></section>
+    <section class="blok2 oordeelblok" id="oordeelblok"><h2>Wilt u meer van dit soort nieuws zien?</h2><div class="rij">
+      <button class="knop oordeelknop" type="button" id="meer" aria-pressed="false">${ic("plus")} Ja, meer van dit soort</button><button class="knop oordeelknop" type="button" id="minder" aria-pressed="false">${ic("min")} Nee, minder van dit soort</button></div>
+      <p class="oordeeltekst" id="oordeeltekst" aria-live="polite"></p></section>
     ${verwant.length ? `<section class="blok2 leesook"><h2>Lees ook</h2><div class="lijst">${verwant.map((x, j) => kaart(x, j, "verwant")).join("")}</div></section>` : ""}
     ${volgende ? `<button class="volgendkaart" type="button" id="volgend">${volgende.foto ? `<img src="${esc(volgende.foto)}" alt="" onerror="this.remove()">` : ""}<span class="vk-tekst"><span class="vk-label">Volgend bericht ${ic("verder")}</span><b>${esc(volgende.titel)}</b></span></button>` : ""}
     <nav class="vorvolg">${i > 0 ? `<button class="knop" type="button" id="vorig">${ic("vorig")} Vorig bericht</button>` : "<span></span>"}<span></span></nav>
   </article>`);
   vulTekst(it);
+  toonOordeel(it.oordeel);
   $("#meer").onclick = () => beoordeel(it, true);
   $("#minder").onclick = () => beoordeel(it, false);
   if ($("#vorig")) $("#vorig").onclick = () => openArtikel(i - 1, lijst);
@@ -874,10 +876,27 @@ async function wisselBewaren(v){
   GELUID.speel(it.bewaard ? "bewaar" : "weg"); herstart($("#bewaarknop svg"), "pop");
   toast(it.bewaard ? "Bewaard. U vindt het terug onder ‘Bewaard’." : "Niet meer bewaard");
 }
+/* Het oordeel blijft bij het artikel staan: een vinkje of een kruisje */
+function toonOordeel(oordeel){
+  const blok = $("#oordeelblok"); if (!blok) return;
+  blok.dataset.oordeel = oordeel || "";
+  $("#meer").setAttribute("aria-pressed", String(oordeel === "meer"));
+  $("#minder").setAttribute("aria-pressed", String(oordeel === "minder"));
+  $("#meer").innerHTML = (oordeel === "meer" ? ic("vink") : ic("plus")) + ` <span>${esc(t(oordeel === "meer" ? "Meer van dit soort" : "Ja, meer van dit soort"))}</span>`;
+  $("#minder").innerHTML = (oordeel === "minder" ? ic("kruis") : ic("min")) + ` <span>${esc(t(oordeel === "minder" ? "Minder van dit soort" : "Nee, minder van dit soort"))}</span>`;
+  $("#oordeeltekst").innerHTML = oordeel ? `<span class="oordeelteken ${oordeel}">${ic(oordeel === "meer" ? "vink" : "kruis")}</span><span>${esc(t(oordeel === "meer"
+    ? "Genoteerd: u krijgt meer berichten zoals dit. Klik nog een keer om het ongedaan te maken."
+    : "Genoteerd: u krijgt minder berichten zoals dit. Klik nog een keer om het ongedaan te maken."))}</span>` : "";
+}
 async function beoordeel(it, goed){
-  await api("/api/beoordeel", {id: it.id, goed});
+  const d = await api("/api/beoordeel", {id: it.id, goed}).catch(() => null);
+  if (!d) return;
+  it.oordeel = d.oordeel;
+  const v = S.view; if (v && v.item && v.item.id === it.id) v.item.oordeel = d.oordeel;
   if (S.vorige && S.vorige.view.soort === "aanbevolen") delete S.vorige.view.items;
-  toast(goed ? "Bedankt. U krijgt meer berichten zoals dit." : "Bedankt. U krijgt minder berichten zoals dit.");
+  toonOordeel(d.oordeel);
+  if (d.oordeel){ GELUID.speel("bewaar"); herstart($("#oordeeltekst .oordeelteken"), "pop"); }
+  else { GELUID.speel("weg"); toast("Ongedaan gemaakt"); }
 }
 
 /* ---------------- Weer ---------------- */
@@ -1040,7 +1059,7 @@ VIEWS.instellingen = v => {
       <div class="schakels">${S.start.rubrieken.map(r => `<button class="schakel" type="button" data-rub="${esc(r.id)}" aria-pressed="${(I.rubrieken || []).includes(r.id)}">${esc(r.naam)}</button>`).join("")}</div></div>
     <div class="paneel" data-cat="nieuws"><h2>Uw interesses</h2><p>Hiermee kiest de app de berichten bij ‘Voor u’.</p><button class="knop" type="button" data-ga="interesses">${ic("hart")} Interesses kiezen</button></div>
     <div class="paneel" data-cat="nieuws"><h2>Ochtendoverzicht en meldingen</h2><p>‘s Ochtends ziet u eerst een kort overzicht. Bij weeralarm of nieuws over uw woonplaats krijgt u een melding op het scherm.</p>
-      <div class="schakels">${schakel("ochtendoverzicht", "Ochtendoverzicht laten zien")}${schakel("meldingen", "Meldingen bij belangrijk nieuws")}${S.start.windows ? schakel("achtergrond", "Meldingen ook als de app dicht is (de app blijft rechtsonder bij het pijltje klaarstaan)") : ""}</div>
+      <div class="schakels">${schakel("ochtendoverzicht", "Ochtendoverzicht laten zien")}${schakel("meldingen", "Meldingen bij belangrijk nieuws")}${S.start.windows ? schakel("achtergrond", "Meldingen ook als de app dicht is (de app blijft rechtsonder bij het pijltje klaarstaan)") + schakel("opstarten", "Automatisch op de achtergrond starten als de computer aangaat") : ""}</div>
       <div class="rij" style="margin-top:.8rem"><button class="knop" type="button" id="ochtendnu">${ic("klok")} Ochtendoverzicht nu bekijken</button>${S.start.windows ? `<button class="knop" type="button" id="proefmelding">${ic("bel")} Proefmelding sturen</button>` : ""}</div></div>
     <div class="paneel" data-cat="nieuws"><h2>Meldingen om te spelen</h2><p>Een vriendelijke herinnering, zoals ‘Zin in een lekker potje schaken?’. Klik op de melding en het spel opent meteen.</p>
       <p class="instlabel">Hoe vaak?</p>${keuzes("spel_meldingen", [["uit", "Nooit"], ["1", "Eén keer per dag"], ["2", "Twee keer per dag"]])}
@@ -1124,7 +1143,7 @@ VIEWS.instellingen = v => {
       spel_meldingen:waarde("spel_meldingen"), spel_moment:waarde("spel_moment"),
       accent:waarde("accent"), lettertype:waarde("lettertype"), regelafstand:waarde("regelafstand"), letterafstand:waarde("letterafstand"),
       knoppen_groot:druk("knoppen_groot"), grote_cursor:druk("grote_cursor"), klok12:druk("klok12"),
-      regio_alleen_stad:druk("regio_alleen_stad"), ...(document.querySelector('.schakel[data-sleutel="achtergrond"]') ? {achtergrond:druk("achtergrond")} : {}), home_carrousel:druk("home_carrousel"), home_inhetkort:druk("home_inhetkort"), home_interesses:druk("home_interesses"), home_snel:druk("home_snel"),
+      regio_alleen_stad:druk("regio_alleen_stad"), ...(document.querySelector('.schakel[data-sleutel="achtergrond"]') ? {achtergrond:druk("achtergrond"), opstarten:druk("opstarten")} : {}), home_carrousel:druk("home_carrousel"), home_inhetkort:druk("home_inhetkort"), home_interesses:druk("home_interesses"), home_snel:druk("home_snel"),
       rubrieken:$$("[data-rub]").filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.rub)});
     GELUID.speel("bewaar"); toast("De instellingen zijn opgeslagen");
     gaNaar("home");
