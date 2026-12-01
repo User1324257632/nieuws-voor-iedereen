@@ -1040,7 +1040,7 @@ VIEWS.instellingen = v => {
       <div class="schakels">${S.start.rubrieken.map(r => `<button class="schakel" type="button" data-rub="${esc(r.id)}" aria-pressed="${(I.rubrieken || []).includes(r.id)}">${esc(r.naam)}</button>`).join("")}</div></div>
     <div class="paneel" data-cat="nieuws"><h2>Uw interesses</h2><p>Hiermee kiest de app de berichten bij ‘Voor u’.</p><button class="knop" type="button" data-ga="interesses">${ic("hart")} Interesses kiezen</button></div>
     <div class="paneel" data-cat="nieuws"><h2>Ochtendoverzicht en meldingen</h2><p>‘s Ochtends ziet u eerst een kort overzicht. Bij weeralarm of nieuws over uw woonplaats krijgt u een melding op het scherm.</p>
-      <div class="schakels">${schakel("ochtendoverzicht", "Ochtendoverzicht laten zien")}${schakel("meldingen", "Meldingen bij belangrijk nieuws")}</div>
+      <div class="schakels">${schakel("ochtendoverzicht", "Ochtendoverzicht laten zien")}${schakel("meldingen", "Meldingen bij belangrijk nieuws")}${S.start.windows ? schakel("achtergrond", "Meldingen ook als de app dicht is (de app blijft rechtsonder bij het pijltje klaarstaan)") : ""}</div>
       <div class="rij" style="margin-top:.8rem"><button class="knop" type="button" id="ochtendnu">${ic("klok")} Ochtendoverzicht nu bekijken</button>${S.start.windows ? `<button class="knop" type="button" id="proefmelding">${ic("bel")} Proefmelding sturen</button>` : ""}</div></div>
     <div class="paneel" data-cat="nieuws"><h2>Meldingen om te spelen</h2><p>Een vriendelijke herinnering, zoals ‘Zin in een lekker potje schaken?’. Klik op de melding en het spel opent meteen.</p>
       <p class="instlabel">Hoe vaak?</p>${keuzes("spel_meldingen", [["uit", "Nooit"], ["1", "Eén keer per dag"], ["2", "Twee keer per dag"]])}
@@ -1124,7 +1124,7 @@ VIEWS.instellingen = v => {
       spel_meldingen:waarde("spel_meldingen"), spel_moment:waarde("spel_moment"),
       accent:waarde("accent"), lettertype:waarde("lettertype"), regelafstand:waarde("regelafstand"), letterafstand:waarde("letterafstand"),
       knoppen_groot:druk("knoppen_groot"), grote_cursor:druk("grote_cursor"), klok12:druk("klok12"),
-      regio_alleen_stad:druk("regio_alleen_stad"), home_carrousel:druk("home_carrousel"), home_inhetkort:druk("home_inhetkort"), home_interesses:druk("home_interesses"), home_snel:druk("home_snel"),
+      regio_alleen_stad:druk("regio_alleen_stad"), ...(document.querySelector('.schakel[data-sleutel="achtergrond"]') ? {achtergrond:druk("achtergrond")} : {}), home_carrousel:druk("home_carrousel"), home_inhetkort:druk("home_inhetkort"), home_interesses:druk("home_interesses"), home_snel:druk("home_snel"),
       rubrieken:$$("[data-rub]").filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.rub)});
     GELUID.speel("bewaar"); toast("De instellingen zijn opgeslagen");
     gaNaar("home");
@@ -1224,7 +1224,12 @@ window.addEventListener("online", async () => { zetOnline(await api("/api/verbin
   pasToe();
   statusNu();
   if (S.start.inst.eerste_start){ gaNaar("home"); opstartKlaar(openSetup); }
-  else { gaNaar("home"); opstartKlaar(() => setTimeout(() => { if (!watIsNieuw(false)) ochtendCheck(false); setTimeout(() => weekOverzicht(false), 1500); }, 900)); }
+  else {
+    gaNaar("home");
+    const startDoel = new URLSearchParams(location.search).get("doel");   /* na een klik op een melding */
+    if (startDoel){ history.replaceState(null, "", location.pathname + "?t=" + new URLSearchParams(location.search).get("t")); opstartKlaar(() => setTimeout(() => openDoel(startDoel), 300)); }
+    else opstartKlaar(() => setTimeout(() => { if (!watIsNieuw(false)) ochtendCheck(false); setTimeout(() => weekOverzicht(false), 1500); }, 900));
+  }
   if (S.start.update_ingesteld) setTimeout(() => updateCheck(false), 8000);
 })();
 </script>

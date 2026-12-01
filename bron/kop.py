@@ -31,6 +31,7 @@ Een .exe maken (Windows): dubbelklik op maak_exe.bat, of:
 """
 
 import base64
+import ctypes
 import hashlib
 import html as htmlmod
 import json
@@ -58,5 +59,5 @@ from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAAM = "Nieuws voor Iedereen"
-VERSIE = "10.5"
+VERSIE = "10.6"
 

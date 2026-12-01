@@ -326,6 +326,9 @@ async function ochtendCheck(altijd){
 /* Bij elke nieuwe versie hier een paar korte zinnen toevoegen (nieuwste bovenaan). Staat een versie er niet in,
    dan toont de app de tekst die u bij de release op GitHub schreef. */
 const WAT_NIEUW = {
+  "10.6": ["Sluit u het venster, dan blijft de app heel zuinig rechtsonder bij het pijltje klaarstaan. Zo krijgt u ook meldingen als het venster dicht is.",
+           "Meldingen komen nu van de app zelf. Klik op een melding over nieuws en dat artikel gaat meteen open.",
+           "Bij een update haalt de app altijd de allernieuwste versie op."],
   "10.5": ["Na een update blijven uw woonplaats en andere instellingen bewaard. De app maakt nu ook een reservekopie.",
            "‘Wat is er nieuw’ laat alleen zien wat er veranderd is sinds uw vorige versie.",
            "Bij een update ruimt de app de bestanden van de oude versie op."],
@@ -389,6 +392,9 @@ function dagZaad(n){ const d = new Date(); return d.getFullYear() * 10000 + (d.g
 /* ---------------- Uitnodigingen om te spelen (na een melding) ---------------- */
 const DOEL_NAAM = {schaken:"Schaken", dammen:"Dammen", woordspel:"Woordspel", patience:"Patience", schaaktraining:"Puzzel van de dag", weekoverzicht:"Weekoverzicht", puzzels:"Spellen"};
 function openDoel(doel){
+  doel = String(doel || "");
+  if (doel.startsWith("artikel:")){ openArtikel(0, [{id:doel.slice(8), titel:""}]); return; }
+  if (doel === "weer"){ ga({soort:"weer"}); return; }
   if (doel === "weekoverzicht") weekOverzicht(true);
   else if (doel === "schaaktraining" && typeof dagPuzzelLes === "function"){ ga({soort:"schaaktraining"}); setTimeout(() => lesStart(dagPuzzelLes(), 0), 300); }
   else if (["schaken", "dammen", "woordspel"].includes(doel)){ ga({soort:doel}); setTimeout(() => { const b = $("#smverder") || $("#wsverder"); if (b) b.click(); }, 700); }

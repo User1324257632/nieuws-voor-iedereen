@@ -126,6 +126,15 @@ document.addEventListener("keydown", e => {
 function vraagAfsluiten(){
   if (document.querySelector(".afsluitvraag")){ herstart(document.querySelector(".afsluitvraag .dialoogkaart"), "schud"); return; }
   lade(false); GELUID.speel("tik");
+  if (S.start && S.start.windows && S.start.eigen_venster && S.start.inst.achtergrond){
+    /* de app blijft rechtsonder klaarstaan voor meldingen */
+    const sluit = async helemaal => { S.afsluitenOk = true; stopSpraak(); stopRadio(); await api("/api/afsluiten", {helemaal}).catch(() => ({ok:false})); };
+    const el = dialoog("Het venster sluiten?", `<div class="afsluitbeeld">${LOGO}<span class="afsluitic">${ic("aanuit")}</span></div>
+      <p>De app blijft rechtsonder bij het pijltje klaarstaan, zodat u meldingen krijgt. Klik daar op het pictogram om hem weer te openen.</p>`,
+      [{t:"Nee, blijven"}, {t:"Helemaal afsluiten", f:() => sluit(true)}, {t:"Venster sluiten", ic:"aanuit", hoofd:true, f:() => sluit(false)}]);
+    el.classList.add("afsluitvraag");
+    return;
+  }
   const el = dialoog("Weet u zeker dat u wilt afsluiten?", `<div class="afsluitbeeld">${LOGO}<span class="afsluitic">${ic("aanuit")}</span></div>
     <p>Het programma wordt gesloten. Uw bewaarde artikelen en instellingen blijven bewaard. Tot de volgende keer!</p>`,
     [{t:"Nee, blijven"}, {t:"Ja, afsluiten", ic:"aanuit", hoofd:true, f: async () => {

@@ -50,7 +50,7 @@ pagina = ("\n# =================================================================
           "# ==========================================================================\n\n"
           "PAGINA = r'''" + html + "'''\n")
 uit = (lees("kop.py") + "\n" + lees("basis.py") + pagina + lees("spraak.py") + lees("logboek.py")
-       + lees("extra.py") + lees("media.py") + lees("land.py") + lees("woorden.py") + lees("staart.py"))
+       + lees("extra.py") + lees("media.py") + lees("land.py") + lees("woorden.py") + lees("systeemvak.py") + lees("staart.py"))
 doel = os.path.join(MAP, "nieuws_app.py")
 with open(doel, "w", encoding="utf-8") as fh:
     fh.write(uit)

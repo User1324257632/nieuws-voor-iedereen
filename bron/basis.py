@@ -239,7 +239,7 @@ STANDAARD_INSTELLINGEN = {
                   "opmerkelijk", "weer"],
     "interesses": [], "eigen_woorden": "", "afbeeldingen": True,
     "verversen_minuten": 15, "voorleessnelheid": "normaal", "eerste_start": True,
-    "startpagina": "home", "thema": "auto", "uitslagen": True, "regio_alleen_stad": False, "spel_meldingen": "1", "spel_moment": "middag", "gezien_versie": "", "vorige_versie": "", "update_notities": {"versie": "", "tekst": ""},
+    "startpagina": "home", "thema": "auto", "uitslagen": True, "regio_alleen_stad": False, "spel_meldingen": "1", "spel_moment": "middag", "gezien_versie": "", "vorige_versie": "", "achtergrond": True, "update_notities": {"versie": "", "tekst": ""},
     "geluiden": True, "geluid_volume": "normaal", "animaties": True,
     "ochtendoverzicht": True, "ochtend_datum": "", "meldingen": True, "stem": "nl-NL-FennaNeural",
     "hulp_email": "", "eenvoudig": False, "meescrollen": True, "taal": "en", "land": "GB", "taalgekozen": False, "inst_versie": 0,
@@ -347,13 +347,13 @@ def _ssl_context():
 _SSL = None
 
 
-def haal_op(url, timeout=15, max_bytes=8_000_000):
+def haal_op(url, timeout=15, max_bytes=8_000_000, extra_koppen=None):
     global _SSL
     if _SSL is None:
         _SSL = _ssl_context()
     taal = (globals().get("LAND") or {}).get("code", "NL")
     accept = {"GB": "en-GB,en;q=0.9", "DE": "de-DE,de;q=0.9", "FR": "fr-FR,fr;q=0.9"}.get(taal, "nl-NL,nl;q=0.9")
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Language": accept})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Language": accept, **(extra_koppen or {})})
     with urllib.request.urlopen(req, timeout=timeout, context=_SSL) as r:
         data = r.read(max_bytes)
         charset = r.headers.get_content_charset()

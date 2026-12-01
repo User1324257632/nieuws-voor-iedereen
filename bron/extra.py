@@ -22,8 +22,21 @@ def _github_release(repo):
     repo = "/".join(repo.split("/")[:2])
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repo):
         raise ValueError("Ongeldige GitHub-naam")
-    data, _ = haal_op(f"https://api.github.com/repos/{repo}/releases/latest", timeout=10)
-    rel = json.loads(data.decode("utf-8"))
+    koppen = {"Accept": "application/vnd.github+json", "Cache-Control": "no-cache", "Pragma": "no-cache"}
+    rel = None
+    try:
+        # alle releases ophalen en zelf de hoogste versie kiezen (GitHub bewaart 'latest' soms nog even)
+        data, _ = haal_op(f"https://api.github.com/repos/{repo}/releases?per_page=30&nocache={int(time.time())}",
+                          timeout=10, extra_koppen=koppen)
+        lijst = [r for r in json.loads(data.decode("utf-8")) if isinstance(r, dict) and not r.get("draft") and not r.get("prerelease")
+                 and re.search(r"\d", str(r.get("tag_name", "")))]
+        if lijst:
+            rel = max(lijst, key=lambda r: versie_tuple(str(r.get("tag_name", "")).lstrip("vV")))
+    except Exception:
+        LOG.warning("Lijst met releases ophalen lukte niet, ik probeer 'latest'")
+    if rel is None:
+        data, _ = haal_op(f"https://api.github.com/repos/{repo}/releases/latest?nocache={int(time.time())}", timeout=10, extra_koppen=koppen)
+        rel = json.loads(data.decode("utf-8"))
     bestanden = rel.get("assets") or []
     # Alleen een installatieprogramma (…setup.exe) wordt vanzelf geïnstalleerd; anders gaat de downloadpagina open.
     exe = next((a for a in bestanden if str(a.get("name", "")).lower().endswith("setup.exe")), None)
@@ -291,6 +304,12 @@ def toon_windows_melding(titel, tekst, doel=None):
     """Toont een melding van Windows. Met `doel` opent een klik op de melding dat onderdeel van de app."""
     if not sys.platform.startswith("win"):
         return False
+    vak = SYSTEEMVAK.get("vak")
+    if vak is not None and vak.werkt:
+        try:
+            return vak.melding(titel, tekst, doel)
+        except Exception:
+            LOG.exception("Melding via het systeemvak lukte niet")
     xml = ("<toast><visual><binding template=\"ToastGeneric\">"
            f"<text>{htmlmod.escape(titel)}</text><text>{htmlmod.escape(tekst)}</text>"
            "</binding></visual></toast>")
@@ -299,7 +318,7 @@ def toon_windows_melding(titel, tekst, doel=None):
         fh.write(xml)
     try:
         script = TOAST_SCRIPT.replace("__PAD__", pad.replace("'", "''"))
-        if doel and KLIK.get("poort") and re.fullmatch(r"[a-z]{3,20}", doel):
+        if doel and KLIK.get("poort") and re.fullmatch(r"[a-z]{3,20}(:[^\s'\"<>\\]{1,400})?", doel):
             script = script.rsplit("[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier(", 1)[0] + TOAST_KLIK \
                 .replace("__ADRES__", f"http://127.0.0.1:{KLIK['poort']}/api/meldingklik") \
                 .replace("__TOKEN__", KLIK["token"]).replace("__BODY__", json.dumps({"doel": doel}))
@@ -424,24 +443,22 @@ class ExtraMixin:
         toon_windows_melding(titel, tekst, doel=doel)
         return self.uitnodiging
 
+    @classmethod
+    def doel_ok(cls, doel):
+        return doel in cls.SPEL_DOELEN or doel == "weer" or bool(re.fullmatch(r"artikel:[^\s'\"<>\\]{1,400}", doel or ""))
+
     def api_meldingklik(self, q, b):
         doel = str((b or {}).get("doel", ""))
-        if doel not in self.SPEL_DOELEN:
+        if not self.doel_ok(doel):
             raise ValueError("Onbekend doel")
-        self.open_doel = doel
         self.uitnodiging = None
-        w = VENSTER.get("w")
-        if w is not None:
-            for stap in ("restore", "show"):
-                try:
-                    getattr(w, stap)()
-                except Exception:
-                    pass
-            try:
-                w.on_top = True
-                threading.Timer(1.5, lambda: setattr(w, "on_top", False)).start()
-            except Exception:
-                pass
+        toon_venster(doel)
+        return {"ok": True}
+
+    def api_toon(self, q, b):
+        """Een tweede keer opgestart terwijl de app al op de achtergrond draait: dit venster tonen."""
+        doel = str((b or {}).get("doel", ""))
+        toon_venster(doel if self.doel_ok(doel) else None)
         return {"ok": True}
 
     def api_uitnodiging(self, q, b):
@@ -643,8 +660,8 @@ class ExtraMixin:
         nu = time.time()
         self.meld_tijden = [t for t in self.meld_tijden if nu - t < 3600]
 
-        def meld(titel, tekst):
-            if len(self.meld_tijden) < 4 and toon_windows_melding(titel, tekst):
+        def meld(titel, tekst, doel=None):
+            if len(self.meld_tijden) < 4 and toon_windows_melding(titel, tekst, doel=doel):
                 self.meld_tijden.append(nu)
 
         for w in self.waarschuwingen(vers=True):
@@ -652,7 +669,7 @@ class ExtraMixin:
             if k not in self.gemeld:
                 self.gemeld.add(k)
                 if w["niveau"] in ("oranje", "rood") or self.inst.get("lat") is not None:
-                    meld(meld_tekst("Weerwaarschuwing", self.inst.get("taal", "nl")), w["tekst"])
+                    meld(meld_tekst("Weerwaarschuwing", self.inst.get("taal", "nl")), w["tekst"], "weer")
         plaats = self._plaats()
         themas = self.aanbeveler.themas(self.inst)
         for it in nieuw_lijst:
@@ -662,9 +679,9 @@ class ExtraMixin:
             lokaal = plaats and (plaats[1].search(it["titel"]) or plaats[1].search((it.get("tekst") or "")[:600]))
             score, _ = self.aanbeveler.score(it, themas, None)
             if lokaal:
-                meld(meld_tekst("Nieuws over {0}", self.inst.get("taal", "nl"), plaats[0]), it["titel"])
+                meld(meld_tekst("Nieuws over {0}", self.inst.get("taal", "nl"), plaats[0]), it["titel"], "artikel:" + str(it["id"]))
             elif score >= 9:
-                meld(meld_tekst("Nieuws voor u", self.inst.get("taal", "nl")), it["titel"])
+                meld(meld_tekst("Nieuws voor u", self.inst.get("taal", "nl")), it["titel"], "artikel:" + str(it["id"]))
 
     def api_testmelding(self, q, b):
         return {"ok": toon_windows_melding(APP_NAAM, "Zo ziet een melding eruit.")}
@@ -695,8 +712,12 @@ class ExtraMixin:
             return {"ok": False}
 
     def api_afsluiten(self, q, b):
-        """Sluit het programma netjes af (na de vraag 'Weet u het zeker?' in het scherm)."""
+        """Sluit het programma netjes af (na de vraag 'Weet u het zeker?' in het scherm).
+        Staan meldingen op de achtergrond aan, dan gaat het venster dicht en blijft de app rechtsonder klaarstaan."""
         w, proces = VENSTER.get("w"), VENSTER.get("proces")
+        if not (b or {}).get("helemaal") and achtergrond_mogelijk(self):
+            threading.Thread(target=naar_achtergrond, daemon=True).start()
+            return {"ok": True, "eigen_venster": True, "achtergrond": True}
         LOG.info("Afsluiten via de knop")
 
         def later():
@@ -747,6 +768,13 @@ class ExtraMixin:
                 "notities": str(info.get("notities", ""))[:500]}
 
     def api_bijwerken(self, q, b):
+        if UPDATE_GITHUB:
+            try:
+                vers = _github_release(UPDATE_GITHUB)
+                if versie_tuple(vers.get("versie")) > versie_tuple(VERSIE):
+                    self.update_info = vers
+            except Exception:
+                pass
         info = self.update_info
         if info and not info.get("url") and str(info.get("pagina", "")).startswith("https://github.com/"):
             open_extern(info["pagina"])          # geen installatiebestand: open de downloadpagina

@@ -726,6 +726,8 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
         bewaar_instellingen(nieuw)
         if land_anders:
             self.wissel_land(nieuw["land"])
+        if nieuw.get("achtergrond") != oud.get("achtergrond"):
+            zet_automatisch_starten(bool(nieuw.get("achtergrond")))
         if any(nieuw.get(x) != oud.get(x) for x in ("lat", "lon", "omroep")):
             with self.lock:
                 self.cache = {s: v for s, v in self.cache.items() if not s.startswith("regio")}
@@ -917,12 +919,120 @@ def pywebview_versie():
         return (0, 0)
 
 
+# ---------------------------------------------------------------- op de achtergrond blijven
+ACHTERGROND_TEKST = {
+    "nl": ("Nieuws voor Iedereen blijft aan voor meldingen. Klik rechtsonder op het pictogram (bij het pijltje) om de app weer te openen.",
+           "Openen", "Helemaal afsluiten", "Nieuws voor Iedereen: klik om te openen"),
+    "en": ("News for Everyone stays on for notifications. Click the icon at the bottom right (by the arrow) to open the app again.",
+           "Open", "Quit completely", "News for Everyone: click to open"),
+    "de": ("Nachrichten für alle bleibt für Meldungen aktiv. Klicken Sie unten rechts auf das Symbol (beim Pfeil), um die App wieder zu öffnen.",
+           "Öffnen", "Ganz beenden", "Nachrichten für alle: zum Öffnen klicken"),
+    "fr": ("Actualités pour tous reste active pour les notifications. Cliquez sur l’icône en bas à droite (près de la flèche) pour rouvrir l’application.",
+           "Ouvrir", "Quitter complètement", "Actualités pour tous : cliquez pour ouvrir"),
+}
+
+
+def achtergrond_mogelijk(dienst):
+    vak = SYSTEEMVAK.get("vak")
+    return bool(dienst.inst.get("achtergrond", True) and vak is not None and vak.werkt and VENSTER.get("w") is not None)
+
+
+def naar_achtergrond():
+    """Venster dicht, app blijft heel zuinig draaien: de pagina wordt leeggemaakt en het venster verborgen."""
+    w = VENSTER.get("w")
+    if w is None:
+        return
+    try:
+        w.hide()
+    except Exception:
+        LOG.exception("Venster verbergen lukte niet")
+    try:
+        w.load_url("about:blank")        # geen pagina meer in het geheugen: geen radio, geen klok, geen animaties
+        VENSTER["leeg"] = True
+    except Exception:
+        pass
+    dienst = Verzoek.dienst
+    if dienst is not None and not dienst.archief.meta("achtergrond_uitgelegd"):
+        dienst.archief.meta("achtergrond_uitgelegd", "1")
+        tekst = ACHTERGROND_TEKST.get(dienst.inst.get("taal", "nl"), ACHTERGROND_TEKST["nl"])[0]
+        toon_windows_melding(APP_NAAM, tekst)
+
+
+def toon_venster(doel=None):
+    """Het venster (weer) laten zien, eventueel meteen met een bepaald artikel of spel."""
+    w = VENSTER.get("w")
+    dienst = Verzoek.dienst
+    if w is None:
+        if dienst is not None and doel:
+            dienst.open_doel = doel
+        return
+    try:
+        if VENSTER.get("leeg"):
+            url = VENSTER["url"] + (f"&doel={urllib.parse.quote(doel, safe='')}" if doel else "")
+            w.load_url(url)
+            VENSTER["leeg"] = False
+        elif doel and dienst is not None:
+            dienst.open_doel = doel
+            try:
+                w.evaluate_js("statusNu(); true")
+            except Exception:
+                pass
+        w.show()
+        try:
+            w.restore()
+        except Exception:
+            pass
+        w.on_top = True
+        threading.Timer(1.2, lambda: setattr(w, "on_top", False)).start()
+    except Exception:
+        LOG.exception("Venster tonen lukte niet")
+
+
+def echt_stoppen():
+    """Via het menu bij het pictogram: de app helemaal afsluiten."""
+    VENSTER["mag_dicht"] = True
+    vak = SYSTEEMVAK.get("vak")
+    if vak is not None:
+        vak.stop()
+    w = VENSTER.get("w")
+    try:
+        if w is not None:
+            w.confirm_close = False
+            w.destroy()
+            time.sleep(5)
+    except Exception:
+        pass
+    os._exit(0)
+
+
+def zet_automatisch_starten(aan):
+    """Bij het aanzetten van de computer op de achtergrond starten (alleen de echte .exe)."""
+    if not (sys.platform.startswith("win") and getattr(sys, "frozen", False)):
+        return
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_SET_VALUE) as k:
+            if aan:
+                winreg.SetValueEx(k, "NieuwsVoorIedereen", 0, winreg.REG_SZ, f'"{sys.executable}" --achtergrond')
+            else:
+                try:
+                    winreg.DeleteValue(k, "NieuwsVoorIedereen")
+                except FileNotFoundError:
+                    pass
+    except Exception:
+        LOG.exception("Automatisch starten instellen lukte niet")
+
+
 def bij_sluiten():
-    """Kruisje of Alt+F4: niet meteen sluiten, maar in de app vragen of het zeker is.
+    """Kruisje of Alt+F4: met meldingen op de achtergrond gaat het venster gewoon dicht en blijft de app
+    rechtsonder klaarstaan. Anders: in de app vragen of het zeker is.
     Reageert het scherm niet (binnen 3 seconden), dan mag het venster gewoon dicht."""
     w = VENSTER.get("w")
     if w is None or VENSTER.get("mag_dicht"):
         return True
+    if Verzoek.dienst is not None and achtergrond_mogelijk(Verzoek.dienst):
+        threading.Thread(target=naar_achtergrond, daemon=True).start()
+        return False
     nu = time.time()
     if VENSTER.get("gevraagd") and not VENSTER.get("antwoord") and nu - VENSTER["gevraagd"] > 3:
         return True
@@ -949,10 +1059,19 @@ def open_venster(url, dienst):
             eigen_vraag = pywebview_versie() >= (5, 0)
             titel, extra = VENSTER_TALEN.get(dienst.inst.get("taal", "nl"), (APP_NAAM, {}))
             teksten = {**VERTALING, **extra}
+            # het pictogram rechtsonder, met eigen meldingen
+            taal_teksten = ACHTERGROND_TEKST.get(dienst.inst.get("taal", "nl"), ACHTERGROND_TEKST["nl"])
+            vak = Systeemvak(taal_teksten[3], lambda: toon_venster(), echt_stoppen, lambda doel: toon_venster(doel))
+            vak.menu_teksten = (taal_teksten[1], taal_teksten[2])
+            if vak.start():
+                SYSTEEMVAK["vak"] = vak
+            verborgen = "--achtergrond" in sys.argv and SYSTEEMVAK.get("vak") is not None
+            if verborgen:
+                VENSTER["leeg"] = True
             try:
-                VENSTER["w"] = webview.create_window(titel, url, maximized=True, min_size=(1000, 680),
+                VENSTER["w"] = webview.create_window(titel, "about:blank" if verborgen else url, maximized=True, min_size=(1000, 680),
                                                      background_color="#1D4A87", text_select=True,
-                                                     confirm_close=not eigen_vraag)
+                                                     confirm_close=not eigen_vraag, hidden=verborgen)
             except TypeError:
                 VENSTER["w"] = webview.create_window(titel, url, width=1400, height=900)
                 eigen_vraag = False
@@ -1003,7 +1122,23 @@ def main():
         raise
 
 
+def al_open():
+    """Draait de app al (bijvoorbeeld op de achtergrond)? Dan dat venster tonen en hier stoppen."""
+    try:
+        with open(os.path.join(data_map(), "draait.json"), encoding="utf-8") as fh:
+            d = json.load(fh)
+        req = urllib.request.Request(f"http://127.0.0.1:{int(d['poort'])}/api/toon", data=b"{}", method="POST",
+                                     headers={"X-Token": str(d["token"]), "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=2) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
 def _main():
+    if "--alleen-server" not in sys.argv and al_open():
+        LOG.info("De app draaide al; dat venster is getoond")
+        return
     dienst = Dienst()
     Verzoek.dienst = dienst
     server = ThreadingHTTPServer(("127.0.0.1", 0), Verzoek)
@@ -1012,6 +1147,14 @@ def _main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     dienst.start_achtergrond()
     url = f"http://127.0.0.1:{server.server_address[1]}/?t={dienst.token}"
+    VENSTER["url"] = url
+    draait = os.path.join(data_map(), "draait.json")
+    try:
+        with open(draait, "w", encoding="utf-8") as fh:
+            json.dump({"poort": server.server_address[1], "token": dienst.token, "pid": os.getpid()}, fh)
+    except OSError:
+        pass
+    zet_automatisch_starten(bool(dienst.inst.get("achtergrond", True)))
     if "--alleen-server" in sys.argv:  # handig om te testen
         print(url, flush=True)
         while True:
@@ -1019,6 +1162,13 @@ def _main():
     try:
         open_venster(url, dienst)
     finally:
+        vak = SYSTEEMVAK.get("vak")
+        if vak is not None:
+            vak.stop()
+        try:
+            os.remove(draait)
+        except OSError:
+            pass
         dienst.voorlezer.stop()
         server.shutdown()
         dienst.archief.sluit()
