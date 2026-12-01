@@ -372,3 +372,31 @@ body.donker .wnsoort.nieuw{background:#1F3A27;color:#9BE3AE}body.donker .wnsoort
 .oordeelteken{display:grid;place-items:center;flex:none;width:2.4rem;height:2.4rem;border-radius:50%;color:#fff}
 .oordeelteken.meer{background:#2E7D32}.oordeelteken.minder{background:#C62828}
 .oordeelteken svg{width:1.5rem;height:1.5rem}
+/* ===== Tv-stand ===== */
+html.tvhtml{background:#000}
+body.tvmodus{transform:scale(var(--tvschaal,.94));transform-origin:50% 50%;--tvschaal:.94;contain:paint}
+body.toetsenbordopen #hoofd{padding-bottom:24rem}
+body.tvmodus[data-tvrand="klein"]{--tvschaal:.97}body.tvmodus[data-tvrand="groot"]{--tvschaal:.91}body.tvmodus[data-tvrand="extra"]{--tvschaal:.87}
+body.tvmodus [data-ga="kijken"],body.tvmodus [data-ga="luisteren"],body.tvmodus #volledigknop,body.tvmodus #afsluitknop,body.tvmodus [data-kijk]{display:none !important}
+.tvstatus{display:flex;align-items:center;gap:.6rem;margin:0 0 .4rem}
+.tvstatus svg{width:1.6rem;height:1.6rem;color:var(--polder)}
+.tvuit{position:relative;overflow:hidden;user-select:none}
+.tvuit span{position:relative;display:inline-flex;align-items:center;gap:.5rem}
+.tvuitbalk{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,#C62828 30%,transparent)}
+.tvuit.bezig .tvuitbalk{width:100%;transition:width 3s linear}
+#tvkader{position:fixed;inset:0;z-index:90;border:10px solid #FFC53D;background:rgba(10,18,30,.82);display:grid;place-items:center}
+#tvkader .hoek{position:absolute;width:70px;height:70px;border:10px solid #FFC53D}
+#tvkader .lb{left:14px;top:14px;border-right:0;border-bottom:0}#tvkader .rb{right:14px;top:14px;border-left:0;border-bottom:0}
+#tvkader .lo{left:14px;bottom:14px;border-right:0;border-top:0}#tvkader .ro{right:14px;bottom:14px;border-left:0;border-top:0}
+#tvkader .tvkaart{background:var(--wit);color:var(--inkt);border-radius:1.4rem;padding:1.8rem 2rem;max-width:40rem;text-align:center;display:grid;gap:1rem;justify-items:center}
+#tvkader .tvkaart h2{margin:0}#tvkader .tvkaart p{margin:0}
+#tvtoetsen{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:95;background:var(--balk,#1D4A87);padding:.8rem;border-radius:1.2rem;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+#tvtoetsen[hidden]{display:none}
+.tvt-rijen{display:grid;gap:.45rem}
+.tvt-rij{display:flex;gap:.45rem;justify-content:center}
+.tvt{min-width:3.6rem;height:3.6rem;border:0;border-radius:.7rem;background:#fff;color:#17212F;font:inherit;font-size:1.4rem;font-weight:700;cursor:pointer}
+.tvt:hover{background:#FFE7A3}
+.tvt.breed{min-width:5.5rem}.tvt.spatie{min-width:18rem}
+.tvt.hoofdknop{background:#FFC53D}
+#tvtoetsen:not(.hoofd) .tvt[data-c]{text-transform:lowercase}
+#tvtoetsen.hoofd [data-actie="hoofd"]{background:#FFC53D}

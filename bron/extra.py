@@ -154,6 +154,8 @@ MELD_TAAL = {
     "Weerwaarschuwing": {"en": "Weather warning", "de": "Wetterwarnung", "fr": "Alerte météo"},
     "Nieuws over {0}": {"en": "News about {0}", "de": "Nachrichten über {0}", "fr": "Actualités sur {0}"},
     "Nieuws voor u": {"en": "News for you", "de": "Nachrichten für Sie", "fr": "Actualités pour vous"},
+    "Er is een nieuwe versie": {"en": "A new version is available", "de": "Eine neue Version ist da", "fr": "Une nouvelle version est disponible"},
+    "Versie {0} staat klaar. Klik hier om bij te werken.": {"en": "Version {0} is ready. Click here to update.", "de": "Version {0} ist bereit. Klicken Sie hier zum Aktualisieren.", "fr": "La version {0} est prête. Cliquez ici pour mettre à jour."},
     "Even ontspannen": {"en": "Time to relax", "de": "Kurz entspannen", "fr": "Un moment de détente"},
     "Zin in een lekker potje schaken?": {"en": "Fancy a nice game of chess?", "de": "Lust auf eine schöne Partie Schach?", "fr": "Envie d’une bonne partie d’échecs ?"},
     "Tijd voor een potje dammen?": {"en": "Time for a game of draughts?", "de": "Zeit für eine Partie Dame?", "fr": "Et si on jouait aux dames ?"},
@@ -377,9 +379,37 @@ class ExtraMixin:
         self.uitnodiging = None        # laatste spelmelding, voor de kaart bovenaan de voorpagina
         self.laatst_gespeeld = 0
         threading.Thread(target=self._spel_lus, daemon=True).start()
+        self.update_klaar = None
+        threading.Thread(target=self._update_lus, daemon=True).start()
+
+    # ---- Elk uur kijken of er een nieuwe versie is
+    def _update_lus(self):
+        time.sleep(180)
+        while True:
+            try:
+                self.controleer_update()
+            except Exception:
+                LOG.exception("Fout bij de updatecontrole")
+            time.sleep(3600)
+
+    def controleer_update(self):
+        if not (UPDATE_URL or UPDATE_GITHUB):
+            return None
+        d = self.api_update({}, None)
+        if not d.get("nieuw"):
+            return None
+        nieuw = d["nieuwe_versie"]
+        al = (self.update_klaar or {}).get("versie")
+        self.update_klaar = {"versie": nieuw, "notities": d.get("notities", "")}
+        # staat de app op de achtergrond, dan een melding; klikken opent de vraag om bij te werken
+        if al != nieuw and VENSTER.get("leeg"):
+            taal = self.inst.get("taal", "nl")
+            toon_windows_melding(meld_tekst("Er is een nieuwe versie", taal),
+                                 meld_tekst("Versie {0} staat klaar. Klik hier om bij te werken.", taal, nieuw), doel="update")
+        return self.update_klaar
 
     # ---- Meldingen om te spelen
-    SPEL_DOELEN = ("schaken", "dammen", "woordspel", "patience", "schaaktraining", "weekoverzicht", "puzzels")
+    SPEL_DOELEN = ("schaken", "dammen", "woordspel", "patience", "schaaktraining", "weekoverzicht", "puzzels", "update")
 
     def _spel_lus(self):
         time.sleep(90)
@@ -469,8 +499,9 @@ class ExtraMixin:
     def status_spel(self):
         """Voor /api/status: moet er een spel open, of staat er een uitnodiging klaar?"""
         doel, self.open_doel = self.open_doel, None
+        upd = (getattr(self, "update_klaar", None) or {}).get("versie", "")
         u = self.uitnodiging if self.uitnodiging and time.time() - self.uitnodiging["tijd"] < 3 * 3600 else None
-        return {"doel": doel, "uitnodiging": u}
+        return {"doel": doel, "uitnodiging": u, "update": upd}
 
     # ---- Wat er gespeeld is (voor het weekoverzicht)
     def speellog(self):
@@ -703,6 +734,10 @@ class ExtraMixin:
         w = VENSTER.get("w")
         if w is None:
             return {"ok": False}
+        if self.inst.get("tv_modus"):                # tv-stand: altijd volledig scherm
+            if not VENSTER.get("vol"):
+                zet_tv_scherm(True)
+            return {"ok": True, "aan": True}
         try:
             w.toggle_fullscreen()
             VENSTER["vol"] = not VENSTER.get("vol", False)
@@ -715,6 +750,8 @@ class ExtraMixin:
         """Sluit het programma netjes af (na de vraag 'Weet u het zeker?' in het scherm).
         Staan meldingen op de achtergrond aan, dan gaat het venster dicht en blijft de app rechtsonder klaarstaan."""
         w, proces = VENSTER.get("w"), VENSTER.get("proces")
+        if self.inst.get("tv_modus"):
+            return {"ok": False, "tv": True}
         if (b or {}).get("uitgelegd"):
             self.archief.meta("achtergrond_uitgelegd", "1")
         if (b or {}).get("niet_achtergrond"):

@@ -362,6 +362,7 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
         self.zenders_bijwerken()
         return {"inst": self.inst, "menu": self.menu(), "weer_kort": self.weer_kort(), "versie": self.versie,
                 "systeem_donker": systeem_donker(), "eigen_venster": VENSTER.get("w") is not None,
+                "update_klaar": (getattr(self, "update_klaar", None) or {}).get("versie", ""),
                 "volledig": bool(VENSTER.get("vol")), "systeemvak": bool(SYSTEEMVAK.get("vak") and SYSTEEMVAK["vak"].werkt),
                 "achtergrond_uitgelegd": bool(self.archief.meta("achtergrond_uitgelegd")),
                 "interesses": [{"id": t, "naam": n} for t, n, _ in INTERESSES],
@@ -751,6 +752,8 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
         bewaar_instellingen(nieuw)
         if land_anders:
             self.wissel_land(nieuw["land"])
+        if nieuw.get("tv_modus") != oud.get("tv_modus"):
+            threading.Thread(target=zet_tv_scherm, args=(bool(nieuw.get("tv_modus")),), daemon=True).start()
         if nieuw.get("achtergrond") != oud.get("achtergrond") or nieuw.get("opstarten") != oud.get("opstarten"):
             zet_automatisch_starten(bool(nieuw.get("achtergrond") and nieuw.get("opstarten")))
         if any(nieuw.get(x) != oud.get(x) for x in ("lat", "lon", "omroep")):
@@ -1017,6 +1020,8 @@ def toon_venster(doel=None):
                 w.restore()
             except Exception:
                 pass
+        if Verzoek.dienst is not None and Verzoek.dienst.inst.get("tv_modus") and not VENSTER.get("vol"):
+            VENSTER["vol_terug"] = True
         if VENSTER.pop("vol_terug", False):
             try:
                 w.toggle_fullscreen()
@@ -1027,6 +1032,19 @@ def toon_venster(doel=None):
         threading.Timer(1.2, lambda: setattr(w, "on_top", False)).start()
     except Exception:
         LOG.exception("Venster tonen lukte niet")
+
+
+def zet_tv_scherm(aan):
+    """Tv-stand aan: meteen volledig scherm. Uit: weer een gewoon (groot) venster."""
+    w = VENSTER.get("w")
+    if w is None:
+        return
+    try:
+        if bool(VENSTER.get("vol")) != aan:
+            w.toggle_fullscreen()
+            VENSTER["vol"] = aan
+    except Exception:
+        LOG.exception("Volledig scherm voor de tv-stand lukte niet")
 
 
 def echt_stoppen():
@@ -1071,6 +1089,10 @@ def bij_sluiten():
     w = VENSTER.get("w")
     if w is None or VENSTER.get("mag_dicht"):
         return True
+    if Verzoek.dienst is not None and Verzoek.dienst.inst.get("tv_modus"):
+        # tv-stand: de app blijft altijd open (uitzetten kan bij Instellingen)
+        threading.Thread(target=lambda: w.evaluate_js("tvNietSluiten(); true"), daemon=True).start()
+        return False
     if Verzoek.dienst is not None and achtergrond_mogelijk(Verzoek.dienst):
         if not Verzoek.dienst.archief.meta("achtergrond_uitgelegd") and not VENSTER.get("leeg"):
             # de eerste keer: in de app met een tekening laten zien wat er gebeurt
@@ -1120,13 +1142,16 @@ def open_venster(url, dienst):
             vak.menu_teksten = (taal_teksten[1], taal_teksten[2])
             if vak.start():
                 SYSTEEMVAK["vak"] = vak
-            verborgen = "--achtergrond" in sys.argv and SYSTEEMVAK.get("vak") is not None
+            tv = bool(dienst.inst.get("tv_modus"))
+            verborgen = "--achtergrond" in sys.argv and SYSTEEMVAK.get("vak") is not None and not tv
+            if tv:
+                VENSTER["vol"] = True
             if verborgen:
                 VENSTER["leeg"] = True
             try:
                 VENSTER["w"] = webview.create_window(titel, "about:blank" if verborgen else url, maximized=True, min_size=(1000, 680),
                                                      background_color="#1D4A87", text_select=True,
-                                                     confirm_close=not eigen_vraag, hidden=verborgen)
+                                                     confirm_close=not eigen_vraag and not tv, hidden=verborgen, fullscreen=tv)
             except TypeError:
                 VENSTER["w"] = webview.create_window(titel, url, width=1400, height=900)
                 eigen_vraag = False

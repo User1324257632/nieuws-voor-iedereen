@@ -102,6 +102,7 @@ function uitslagenLoop(strip){
 
 /* ---------------- Volledig scherm (F11) ---------------- */
 async function volledigScherm(viaToets, stil){
+  if (S.start && S.start.inst.tv_modus){ if (!stil) tvNietSluiten(); return; }
   const r = await api("/api/volledig", {}).catch(() => ({ok:false}));
   if (r.ok) S.volledig = r.aan;
   else {
@@ -165,6 +166,7 @@ function achtergrondUitleg(){
 
 /* ---------------- Afsluiten, met de vraag of u het zeker weet ---------------- */
 function vraagAfsluiten(){
+  if (S.start && S.start.inst.tv_modus){ tvNietSluiten(); return; }
   if (document.querySelector(".afsluitvraag")){ herstart(document.querySelector(".afsluitvraag .dialoogkaart"), "schud"); return; }
   lade(false); GELUID.speel("tik");
   if (S.start && S.start.systeemvak && S.start.inst.achtergrond && !S.start.achtergrond_uitgelegd){ achtergrondUitleg(); return; }

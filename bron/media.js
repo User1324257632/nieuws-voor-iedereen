@@ -54,6 +54,7 @@ document.addEventListener("click", e => {
 });
 
 VIEWS.luisteren = async v => {
+  if (S.start.inst.tv_modus){ ga({soort:"home"}); return; }
   zetKop("Luisteren", "Radio, muziek en het nieuws voorgelezen.");
   onthoudZenders(S.start.zenders);
   inhoud(`<section class="vak luisterkaart">
@@ -105,6 +106,7 @@ async function kijk(id){
   catch(e){ toast("Openen lukte niet: " + e.message); }
 }
 VIEWS.kijken = v => {
+  if (S.start.inst.tv_modus){ ga({soort:"home"}); return; }
   const L = S.start.land;
   zetKop("Tv kijken", L.code === "NL" ? "Kijk live naar NPO 1, 2 en 3. De zender opent in een eigen, groot venster." : "Kijk live televisie. De zender opent in een eigen, groot venster.");
   const tv = L.tv;

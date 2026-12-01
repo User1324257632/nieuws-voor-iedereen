@@ -469,8 +469,12 @@ function pasToe(){
 function pasStijlToe(I){
   const b = document.body.dataset;
   b.accent = I.accent || "blauw"; b.font = I.lettertype || "standaard"; b.regel = I.regelafstand || "normaal"; b.spatie = I.letterafstand || "normaal";
-  document.body.classList.toggle("knopgroot", !!I.knoppen_groot);
-  document.body.classList.toggle("grootcursor", !!I.grote_cursor);
+  const tv = !!I.tv_modus;
+  document.body.classList.toggle("tvmodus", tv);
+  document.documentElement.classList.toggle("tvhtml", tv);
+  b.tvrand = I.tv_rand || "middel";
+  document.body.classList.toggle("knopgroot", !!I.knoppen_groot || tv);
+  document.body.classList.toggle("grootcursor", !!I.grote_cursor || tv);
   [["home_carrousel", "zonder-carrousel"], ["home_inhetkort", "zonder-inhetkort"], ["home_interesses", "zonder-interesses"], ["home_snel", "zonder-snel"]]
     .forEach(([k, kl]) => document.body.classList.toggle(kl, I[k] === false));
   if (typeof klok === "function") try { klok(); } catch(e){}
@@ -1036,6 +1040,7 @@ VIEWS.instellingen = v => {
     <div class="paneel" data-cat="taal" id="taalpaneel"><h2>Taal en land</h2><p>De taal van de app, en uit welk land het nieuws, de radio en de tv komen.</p>${taalLandHTML(I)}</div>
     <div class="paneel" data-cat="taal"><h2>Uw woonplaats</h2><p>Voor het nieuws dichtbij huis en het weer. Nieuws uit uw eigen stad staat altijd bovenaan.</p>${plaatsBlok(I)}
       <div class="schakels" style="margin-top:1rem">${schakel("regio_alleen_stad", "Alleen nieuws uit mijn eigen stad (niet uit de rest van de regio)")}</div></div>
+    <div class="paneel" data-cat="uiterlijk" id="tvpaneel"><h2>Tv-stand</h2>${tvPaneelHTML(I)}</div>
     <div class="paneel" data-cat="uiterlijk"><h2>Licht of donker</h2><p>Kies wat voor u het prettigst leest. U ziet het meteen. ‘Automatisch’ volgt de instelling van Windows.</p>${themaKeuzeHTML(I.thema || "auto")}
       <div class="schakels" style="margin-top:1rem">${schakel("hoog_contrast", "Hoog contrast: gele letters op zwart")}${schakel("afbeeldingen", "Foto's tonen")}${schakel("uitslagen", "Voetbaluitslagen op de voorpagina")}${schakel("eenvoudig", "Eenvoudige weergave: alleen grote knoppen")}</div></div>
     <div class="paneel" data-cat="uiterlijk"><h2>Grootte van de letters</h2><p>U kunt dit ook altijd in het menu veranderen met A− en A+.</p>
@@ -1098,6 +1103,7 @@ VIEWS.instellingen = v => {
   $("#watnieuwknop").onclick = () => watIsNieuw(true);
   if ($("#updatevoet")) $("#updatevoet").onclick = () => { toast(t("Even kijken of er een nieuwe versie is…")); updateCheck(true); };
   bindTaalLand($("#taalpaneel"));
+  bindTvPaneel();
   /* eigen stijl meteen laten zien */
   const stijlNu = () => {
     const druk = s => { const e = document.querySelector(`.schakel[data-sleutel="${s}"]`); return e ? e.getAttribute("aria-pressed") === "true" : I[s]; };
@@ -1141,7 +1147,7 @@ VIEWS.instellingen = v => {
       geluiden:druk("geluiden"), animaties:druk("animaties"), geluid_volume:waarde("geluid_volume"),
       thema:I.thema, stem:I.stem, verversen_minuten:waarde("verversen_minuten"), voorleessnelheid:waarde("voorleessnelheid"),
       spel_meldingen:waarde("spel_meldingen"), spel_moment:waarde("spel_moment"),
-      accent:waarde("accent"), lettertype:waarde("lettertype"), regelafstand:waarde("regelafstand"), letterafstand:waarde("letterafstand"),
+      ...(document.querySelector('[data-sleutel="tv_rand"]') ? {tv_rand:waarde("tv_rand")} : {}), accent:waarde("accent"), lettertype:waarde("lettertype"), regelafstand:waarde("regelafstand"), letterafstand:waarde("letterafstand"),
       knoppen_groot:druk("knoppen_groot"), grote_cursor:druk("grote_cursor"), klok12:druk("klok12"),
       regio_alleen_stad:druk("regio_alleen_stad"), ...(document.querySelector('.schakel[data-sleutel="achtergrond"]') ? {achtergrond:druk("achtergrond"), opstarten:druk("opstarten")} : {}), home_carrousel:druk("home_carrousel"), home_inhetkort:druk("home_inhetkort"), home_interesses:druk("home_interesses"), home_snel:druk("home_snel"),
       rubrieken:$$("[data-rub]").filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.rub)});

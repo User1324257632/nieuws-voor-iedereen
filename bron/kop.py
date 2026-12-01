@@ -59,5 +59,5 @@ from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAAM = "Nieuws voor Iedereen"
-VERSIE = "10.8"
+VERSIE = "10.9"
 

@@ -328,6 +328,9 @@ async function ochtendCheck(altijd){
 /* Soort verandering: nieuw = iets nieuws toegevoegd, beter = verbeterd, opgelost = een fout opgelost */
 const WN_SOORT = {nieuw:"Nieuw", beter:"Verbeterd", opgelost:"Opgelost"};
 const WAT_NIEUW = {
+  "10.9": [["nieuw", "Tv-stand: voor een computer aan de tv. De app staat altijd op het hele scherm, kan niet per ongeluk dicht, werkt met alleen de muis (met een toetsenbord op het scherm) en heeft geen radio en tv kijken. Aanzetten bij Instellingen, Uiterlijk en letters."],
+           ["nieuw", "Valt de rand van het beeld weg op de tv? In de tv-stand maakt u het beeld iets kleiner, met een gele rand om te controleren."],
+           ["beter", "De app kijkt nu elk uur of er een nieuwe versie is, niet alleen bij het opstarten."]],
   "10.8": [["beter", "Kiest u bij een artikel ‘meer’ of ‘minder van dit soort’, dan ziet u een vinkje of kruisje. Dat blijft staan, ook als u het artikel later opnieuw opent. Nog een keer klikken maakt het ongedaan."],
            ["nieuw", "Bij Instellingen kunt u kiezen of de app automatisch op de achtergrond start als de computer aangaat. Dat staat standaard aan."]],
   "10.7": [["beter", "Opent u de app weer via het pictogram rechtsonder of via een melding, dan opent hij weer op het hele scherm."],
@@ -416,12 +419,15 @@ function openDoel(doel){
   doel = String(doel || "");
   if (doel.startsWith("artikel:")){ openArtikel(0, [{id:doel.slice(8), titel:""}]); return; }
   if (doel === "weer"){ ga({soort:"weer"}); return; }
+  if (doel === "update"){ updateCheck(true); return; }
   if (doel === "weekoverzicht") weekOverzicht(true);
   else if (doel === "schaaktraining" && typeof dagPuzzelLes === "function"){ ga({soort:"schaaktraining"}); setTimeout(() => lesStart(dagPuzzelLes(), 0), 300); }
   else if (["schaken", "dammen", "woordspel"].includes(doel)){ ga({soort:doel}); setTimeout(() => { const b = $("#smverder") || $("#wsverder"); if (b) b.click(); }, 700); }
   else ga({soort:doel});
 }
 function meldingStatus(s){
+  /* elk uur kijkt de app of er een nieuwe versie is; die vraag één keer per versie laten zien */
+  if (s.update && S.updateGemeld !== s.update && !document.querySelector(".dialoogscherm") && !$("#spelvol")){ S.updateGemeld = s.update; updateCheck(false); }
   if (s.doel && !(S.spel && $("#spelvol"))){ S.uitnodiging = null; openDoel(s.doel); }
   const oud = JSON.stringify(S.uitnodiging || null);
   S.uitnodiging = s.uitnodiging || null;
@@ -758,3 +764,113 @@ function zetTellers(tellers){
   S.tellers = tellers || S.tellers || {};
   $$("[data-teller]").forEach(el => { const n = S.tellers[el.dataset.teller] || 0; el.textContent = n > 9 ? "9+" : n; el.hidden = !n; });
 }
+
+/* =========================== TV-STAND =========================== */
+/* Voor een laptop aan de tv: altijd volledig scherm, niet af te sluiten, alles met de muis,
+   een rand tegen afgesneden beeld, en geen radio of tv kijken (dat kan al op de tv zelf). */
+const TV_RANDEN = [["klein", "Smal"], ["middel", "Gemiddeld"], ["groot", "Breed"], ["extra", "Extra breed"]];
+function tvPaneelHTML(I){
+  if (!I.tv_modus) return `<p>Heeft u deze computer aan de tv gekoppeld? In de tv-stand staat de app altijd op het hele scherm, kan hij niet per ongeluk dicht,
+    werkt alles met alleen de muis, en zijn radio en tv kijken weg (dat doet u op de tv zelf). Valt de rand van het beeld weg, dan maakt u het beeld iets kleiner.</p>
+    <button class="knop hoofd groot" type="button" id="tvaan">${ic("tv")} Tv-stand aanzetten</button>`;
+  return `<p class="tvstatus">${ic("tv")} <b>De tv-stand staat aan.</b></p>
+    <p class="instlabel">Valt de rand van het beeld weg op de tv? Kies een bredere rand.</p>
+    <div class="keuzes" data-sleutel="tv_rand">${TV_RANDEN.map(([w, n]) => `<button type="button" data-waarde='"${w}"' aria-pressed="${(I.tv_rand || "middel") === w}">${esc(n)}</button>`).join("")}</div>
+    <div class="rij" style="margin-top:.9rem"><button class="knop" type="button" id="tvtest">${ic("vergroot")} Rand controleren</button></div>
+    <p class="instlabel">Tv-stand uitzetten</p>
+    <button class="knop tvuit" type="button" id="tvuit"><i class="tvuitbalk"></i><span>${ic("aanuit")} ${esc(t("Houd deze knop 3 seconden ingedrukt"))}</span></button>`;
+}
+function bindTvPaneel(){
+  if ($("#tvaan")) $("#tvaan").onclick = () => dialoog("Tv-stand aanzetten?", `<p>${esc(t("De app gaat op het hele scherm en blijft altijd open. Radio en tv kijken verdwijnen uit het menu. U zet het later weer uit bij Instellingen, Uiterlijk en letters, Tv-stand."))}</p>`,
+    [{t:"Annuleren"}, {t:"Aanzetten", ic:"tv", hoofd:true, f:async () => {
+      stopSpraak(); if (typeof stopRadio === "function") stopRadio();
+      await bewaarInst({tv_modus:true}); renderMenu(); ga({soort:"instellingen", cat:"uiterlijk"}); setTimeout(tvRandTest, 700);
+    }}]);
+  const g = document.querySelector('[data-sleutel="tv_rand"]');
+  if (g) g.addEventListener("click", () => setTimeout(() => { const k = g.querySelector('[aria-pressed="true"]'); if (k) document.body.dataset.tvrand = JSON.parse(k.dataset.waarde); }, 0));
+  if ($("#tvtest")) $("#tvtest").onclick = tvRandTest;
+  const uit = $("#tvuit");
+  if (uit){
+    let timer = null;
+    const start = e => { e.preventDefault(); uit.classList.add("bezig"); timer = setTimeout(async () => {
+      uit.classList.remove("bezig"); await bewaarInst({tv_modus:false}); renderMenu(); GELUID.speel("klaar"); toast("De tv-stand staat uit"); ga({soort:"instellingen", cat:"uiterlijk"}); }, 3000); };
+    const stop = () => { clearTimeout(timer); uit.classList.remove("bezig"); };
+    uit.addEventListener("pointerdown", start); ["pointerup", "pointerleave", "pointercancel"].forEach(n => uit.addEventListener(n, stop));
+  }
+}
+/* Een rand rondom het scherm om te zien of alles op de tv past */
+function tvRandTest(){
+  if ($("#tvkader")) return;
+  const el = document.createElement("div"); el.id = "tvkader";
+  el.innerHTML = `<i class="hoek lb"></i><i class="hoek rb"></i><i class="hoek lo"></i><i class="hoek ro"></i>
+    <div class="tvkaart"><h2>${esc(t("Ziet u de gele rand helemaal, ook alle vier de hoekjes?"))}</h2>
+      <p>${esc(t("Dan is het goed. Valt er een stukje weg? Kies dan een bredere rand."))}</p>
+      <div class="keuzes" data-sleutel="tv_rand_test">${TV_RANDEN.map(([w, n]) => `<button type="button" data-w="${w}" aria-pressed="${(S.start.inst.tv_rand || "middel") === w}">${esc(t(n))}</button>`).join("")}</div>
+      <button class="knop hoofd groot" type="button" id="tvkaderklaar">${ic("vink")} ${esc(t("Klaar, zo is het goed"))}</button></div>`;
+  document.body.appendChild(el);
+  el.querySelectorAll("[data-w]").forEach(b => b.onclick = () => {
+    el.querySelectorAll("[data-w]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    document.body.dataset.tvrand = b.dataset.w; GELUID.speel("tik");
+  });
+  $("#tvkaderklaar").onclick = async () => {
+    const rand = document.body.dataset.tvrand; el.remove();
+    await bewaarInst({tv_rand:rand}); toast("De rand is opgeslagen");
+    const k = document.querySelector(`[data-sleutel="tv_rand"] [data-waarde='"${rand}"']`);
+    if (k) document.querySelectorAll('[data-sleutel="tv_rand"] button').forEach(x => x.setAttribute("aria-pressed", String(x === k)));
+  };
+}
+function tvNietSluiten(){
+  GELUID.speel("tik");
+  toast("In de tv-stand blijft de app altijd open. Uitzetten kan bij Instellingen › Uiterlijk en letters › Tv-stand.");
+}
+
+/* Een toetsenbord op het scherm: in de tv-stand is er alleen een muis */
+const TV_TOETSEN = ["1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM.,'"];
+function tvToetsenbord(veld){
+  let el = $("#tvtoetsen");
+  if (!el){
+    el = document.createElement("div"); el.id = "tvtoetsen"; el.setAttribute("role", "group");
+    el.innerHTML = `<div class="tvt-rijen">${TV_TOETSEN.map(r => `<div class="tvt-rij">${[...r].map(c => `<button type="button" class="tvt" data-c="${c}">${c}</button>`).join("")}</div>`).join("")}
+      <div class="tvt-rij"><button type="button" class="tvt breed" data-actie="hoofd">⇧</button><button type="button" class="tvt spatie" data-c=" ">${esc(t("spatie"))}</button>
+      <button type="button" class="tvt breed" data-actie="weg">⌫</button><button type="button" class="tvt breed hoofdknop" data-actie="ok">${esc(t("Klaar"))} ↵</button></div></div>`;
+    document.body.appendChild(el);
+    el.addEventListener("pointerdown", e => e.preventDefault());       /* het tekstvak blijft actief */
+    el.addEventListener("click", e => {
+      const b = e.target.closest(".tvt"); if (!b) return;
+      const v = S.tvVeld; if (!v) return;
+      GELUID.speel("tik");
+      const zet = (waarde, pos) => { v.value = waarde; v.setSelectionRange(pos, pos); v.dispatchEvent(new Event("input", {bubbles:true})); };
+      const s = v.selectionStart ?? v.value.length, e2 = v.selectionEnd ?? s;
+      if (b.dataset.c !== undefined){
+        let c = b.dataset.c; if (!el.classList.contains("hoofd")) c = c.toLowerCase();
+        zet(v.value.slice(0, s) + c + v.value.slice(e2), s + 1);
+        if (el.classList.contains("hoofd")) el.classList.remove("hoofd");
+      } else if (b.dataset.actie === "weg"){
+        if (s === e2 && s > 0) zet(v.value.slice(0, s - 1) + v.value.slice(e2), s - 1); else zet(v.value.slice(0, s) + v.value.slice(e2), s);
+      } else if (b.dataset.actie === "hoofd") el.classList.toggle("hoofd");
+      else if (b.dataset.actie === "ok"){
+        v.dispatchEvent(new KeyboardEvent("keydown", {key:"Enter", bubbles:true}));
+        const f = v.closest("form"); if (f) f.requestSubmit ? f.requestSubmit() : f.submit();
+        tvToetsenbordWeg();
+      }
+    });
+  }
+  S.tvVeld = veld; el.hidden = false;
+  el.classList.toggle("hoofd", !veld.value);              /* eerste letter vanzelf een hoofdletter */
+  document.body.classList.add("toetsenbordopen");
+  /* het tekstvak net onder de kop van de pagina zetten, boven het toetsenbord */
+  setTimeout(() => {
+    const h = $("#hoofd"); if (!h || !h.contains(veld)) return;
+    const hr = h.getBoundingClientRect(), vr = veld.getBoundingClientRect(), schaal = h.offsetHeight / (hr.height || 1);
+    const kop = $("#kopbalk");
+    const ruimte = Math.max(0, (kop && !kop.hidden ? kop.getBoundingClientRect().bottom - hr.top : 0)) + 30;
+    h.scrollTo({top: h.scrollTop + (vr.top - hr.top - ruimte) * schaal, behavior: "smooth"});
+  }, 60);
+}
+function tvToetsenbordWeg(){ const el = $("#tvtoetsen"); if (el) el.hidden = true; S.tvVeld = null; document.body.classList.remove("toetsenbordopen"); }
+document.addEventListener("focusin", e => {
+  const v = e.target;
+  if (!(S.start && S.start.inst.tv_modus)) return;
+  if (v.matches && v.matches('input[type="text"], input[type="search"], input[type="email"], input:not([type]), textarea')) tvToetsenbord(v);
+});
+document.addEventListener("focusout", e => { setTimeout(() => { const a = document.activeElement; if (!a || !a.matches || !a.matches("input, textarea")) tvToetsenbordWeg(); }, 150); });
