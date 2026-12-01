@@ -16,6 +16,10 @@ UPDATE_GITHUB = "User1324257632/nieuws-voor-iedereen"
 
 def _github_release(repo):
     """Haalt de nieuwste release van GitHub op en zet die om naar hetzelfde formaat als UPDATE_URL."""
+    # ook een volledige link is goed, bijvoorbeeld https://github.com/naam/project of …/project.git
+    repo = re.sub(r"^\s*(https?://)?(www\.)?github\.com/", "", str(repo).strip(), flags=re.I)
+    repo = re.sub(r"(\.git)?/*$", "", repo)
+    repo = "/".join(repo.split("/")[:2])
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repo):
         raise ValueError("Ongeldige GitHub-naam")
     data, _ = haal_op(f"https://api.github.com/repos/{repo}/releases/latest", timeout=10)
@@ -137,6 +141,16 @@ MELD_TAAL = {
     "Weerwaarschuwing": {"en": "Weather warning", "de": "Wetterwarnung", "fr": "Alerte météo"},
     "Nieuws over {0}": {"en": "News about {0}", "de": "Nachrichten über {0}", "fr": "Actualités sur {0}"},
     "Nieuws voor u": {"en": "News for you", "de": "Nachrichten für Sie", "fr": "Actualités pour vous"},
+    "Even ontspannen": {"en": "Time to relax", "de": "Kurz entspannen", "fr": "Un moment de détente"},
+    "Zin in een lekker potje schaken?": {"en": "Fancy a nice game of chess?", "de": "Lust auf eine schöne Partie Schach?", "fr": "Envie d’une bonne partie d’échecs ?"},
+    "Tijd voor een potje dammen?": {"en": "Time for a game of draughts?", "de": "Zeit für eine Partie Dame?", "fr": "Et si on jouait aux dames ?"},
+    "Een woordje leggen? Het woordspel staat klaar.": {"en": "Fancy placing a word? The word game is ready.", "de": "Lust, ein Wort zu legen? Das Wortspiel ist bereit.", "fr": "Envie de poser un mot ? Le jeu de mots est prêt."},
+    "Even een rustig spelletje patience?": {"en": "A quiet game of patience?", "de": "Eine ruhige Runde Patience?", "fr": "Une petite réussite tranquille ?"},
+    "Uw puzzel van de dag staat klaar.": {"en": "Your puzzle of the day is ready.", "de": "Ihr Rätsel des Tages ist bereit.", "fr": "Votre énigme du jour est prête."},
+    "Uw partij {0} wacht nog op u. Zullen we verder spelen?": {"en": "Your game of {0} is still waiting for you. Shall we carry on?", "de": "Ihre Partie {0} wartet noch auf Sie. Wollen wir weiterspielen?", "fr": "Votre partie de {0} vous attend encore. On continue ?"},
+    "Uw weekoverzicht staat klaar: {0} keer gespeeld, {1} keer gewonnen.": {"en": "Your weekly overview is ready: played {0} times, won {1} times.", "de": "Ihr Wochenüberblick ist da: {0}-mal gespielt, {1}-mal gewonnen.", "fr": "Votre bilan de la semaine est prêt : {0} parties, {1} victoires."},
+    "schaken": {"en": "chess", "de": "Schach", "fr": "échecs"}, "dammen": {"en": "draughts", "de": "Dame", "fr": "dames"},
+    "woordspel": {"en": "the word game", "de": "Wortspiel", "fr": "jeu de mots"},
 }
 
 
@@ -261,7 +275,20 @@ TOAST_SCRIPT = (
 )
 
 
-def toon_windows_melding(titel, tekst):
+TOAST_KLIK = (
+    "$n = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("
+    "'{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe');"
+    "Register-ObjectEvent -InputObject $t -EventName Activated -SourceIdentifier klik | Out-Null;"
+    "$n.Show($t);"
+    "$e = Wait-Event -SourceIdentifier klik -Timeout 1800;"
+    "if ($e) { try { Invoke-WebRequest -UseBasicParsing -Method POST -Uri '__ADRES__' -Headers @{'X-Token'='__TOKEN__'}"
+    " -ContentType 'application/json' -Body '__BODY__' | Out-Null } catch {} }"
+)
+KLIK = {}   # poort en sleutel van de eigen server, zodat een klik op een melding de app kan openen
+
+
+def toon_windows_melding(titel, tekst, doel=None):
+    """Toont een melding van Windows. Met `doel` opent een klik op de melding dat onderdeel van de app."""
     if not sys.platform.startswith("win"):
         return False
     xml = ("<toast><visual><binding template=\"ToastGeneric\">"
@@ -271,8 +298,12 @@ def toon_windows_melding(titel, tekst):
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write(xml)
     try:
-        subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
-                          TOAST_SCRIPT.replace("__PAD__", pad.replace("'", "''"))],
+        script = TOAST_SCRIPT.replace("__PAD__", pad.replace("'", "''"))
+        if doel and KLIK.get("poort") and re.fullmatch(r"[a-z]{3,20}", doel):
+            script = script.rsplit("[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier(", 1)[0] + TOAST_KLIK \
+                .replace("__ADRES__", f"http://127.0.0.1:{KLIK['poort']}/api/meldingklik") \
+                .replace("__TOKEN__", KLIK["token"]).replace("__BODY__", json.dumps({"doel": doel}))
+        subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         threading.Timer(30, lambda: os.path.exists(pad) and os.remove(pad)).start()
@@ -322,6 +353,178 @@ class ExtraMixin:
         self.meld_tijden = []
         self.basis_gezet = False
         self.update_info = None
+        self.open_doel = None          # na een klik op een melding: welk spel moet open?
+        self.uitnodiging = None        # laatste spelmelding, voor de kaart bovenaan de voorpagina
+        self.laatst_gespeeld = 0
+        threading.Thread(target=self._spel_lus, daemon=True).start()
+
+    # ---- Meldingen om te spelen
+    SPEL_DOELEN = ("schaken", "dammen", "woordspel", "patience", "schaaktraining", "weekoverzicht", "puzzels")
+
+    def _spel_lus(self):
+        time.sleep(90)
+        while True:
+            try:
+                self.controleer_spelmeldingen()
+            except Exception:
+                LOG.exception("Fout bij de spelmeldingen")
+            time.sleep(300)
+
+    def controleer_spelmeldingen(self, nu=None):
+        keuze = self.inst.get("spel_meldingen", "1")
+        if keuze == "uit":
+            return None
+        nu = nu or datetime.now()
+        if nu.hour < 9 or nu.hour >= 21:
+            return None
+        uren = {"ochtend": [10], "middag": [14], "avond": [19]}.get(self.inst.get("spel_moment", "middag"), [14]) if keuze == "1" else [10, 15]
+        taal = self.inst.get("taal", "nl")
+        gezien = self.archief.meta("spelmelding_gezien") or ""
+        # maandag: het weekoverzicht
+        if nu.weekday() == 0 and 9 <= nu.hour < 12 and gezien != nu.strftime("%Y-%m-%d") + "|week":
+            w = self.weekoverzicht()
+            if w["totaal"] and not w["gezien"]:
+                self.archief.meta("spelmelding_gezien", nu.strftime("%Y-%m-%d") + "|week")
+                return self._stuur_spelmelding("weekoverzicht", meld_tekst("Uw weekoverzicht staat klaar: {0} keer gespeeld, {1} keer gewonnen.", taal, w["gespeeld"], w["gewonnen"]))
+        for uur in uren:
+            sleutel = f"{nu:%Y-%m-%d}|{uur}"
+            if not (uur <= nu.hour < uur + 2) or sleutel in gezien.split(","):
+                continue
+            if time.time() - self.laatst_gespeeld < 2 * 3600:     # net nog gespeeld: niet storen
+                return None
+            self.archief.meta("spelmelding_gezien", ",".join([x for x in gezien.split(",") if x.startswith(f"{nu:%Y-%m-%d}")] + [sleutel]))
+            doel, tekst = self._kies_spelmelding(taal, nu)
+            return self._stuur_spelmelding(doel, tekst)
+        return None
+
+    def _kies_spelmelding(self, taal, nu):
+        for soort in ("schaken", "dammen", "woordspel"):
+            if self.archief.meta("spel_" + soort):
+                return soort, meld_tekst("Uw partij {0} wacht nog op u. Zullen we verder spelen?", taal, meld_tekst(soort, taal))
+        try:
+            klaar = json.loads(self.archief.meta("schaaktraining") or "[]")
+        except Exception:
+            klaar = []
+        if "dag" + nu.strftime("%Y%m%d") not in klaar and random.random() < .35:
+            return "schaaktraining", meld_tekst("Uw puzzel van de dag staat klaar.", taal)
+        keuzes = [("schaken", "Zin in een lekker potje schaken?"), ("dammen", "Tijd voor een potje dammen?"),
+                  ("woordspel", "Een woordje leggen? Het woordspel staat klaar."), ("patience", "Even een rustig spelletje patience?")]
+        # vaker het spel dat iemand graag speelt
+        tel = {}
+        for d, s, u in self.speellog():
+            tel[s] = tel.get(s, 0) + 1
+        gewicht = [1 + 2 * tel.get(s, 0) for s, _ in keuzes]
+        doel, nl = random.choices(keuzes, weights=gewicht)[0]
+        return doel, meld_tekst(nl, taal)
+
+    def _stuur_spelmelding(self, doel, tekst):
+        titel = meld_tekst("Even ontspannen", self.inst.get("taal", "nl"))
+        self.uitnodiging = {"doel": doel, "tekst": tekst, "tijd": time.time()}
+        toon_windows_melding(titel, tekst, doel=doel)
+        return self.uitnodiging
+
+    def api_meldingklik(self, q, b):
+        doel = str((b or {}).get("doel", ""))
+        if doel not in self.SPEL_DOELEN:
+            raise ValueError("Onbekend doel")
+        self.open_doel = doel
+        self.uitnodiging = None
+        w = VENSTER.get("w")
+        if w is not None:
+            for stap in ("restore", "show"):
+                try:
+                    getattr(w, stap)()
+                except Exception:
+                    pass
+            try:
+                w.on_top = True
+                threading.Timer(1.5, lambda: setattr(w, "on_top", False)).start()
+            except Exception:
+                pass
+        return {"ok": True}
+
+    def api_uitnodiging(self, q, b):
+        if b and b.get("weg"):
+            self.uitnodiging = None
+        return {"ok": True}
+
+    def status_spel(self):
+        """Voor /api/status: moet er een spel open, of staat er een uitnodiging klaar?"""
+        doel, self.open_doel = self.open_doel, None
+        u = self.uitnodiging if self.uitnodiging and time.time() - self.uitnodiging["tijd"] < 3 * 3600 else None
+        return {"doel": doel, "uitnodiging": u}
+
+    # ---- Wat er gespeeld is (voor het weekoverzicht)
+    def speellog(self):
+        try:
+            return json.loads(self.archief.meta("speellog") or "[]")
+        except Exception:
+            return []
+
+    def log_spel(self, soort, uitslag=""):
+        self.laatst_gespeeld = time.time()
+        grens = (datetime.now() - timedelta(days=70)).strftime("%Y-%m-%d")
+        log = [r for r in self.speellog() if r[0] >= grens]
+        log.append([datetime.now().strftime("%Y-%m-%d"), soort, uitslag])
+        self.archief.meta("speellog", json.dumps(log[-2000:]))
+
+    def weekoverzicht(self):
+        vandaag = datetime.now().date()
+        begin = vandaag - timedelta(days=vandaag.weekday() + 7)
+        eind = begin + timedelta(days=6)
+        week = f"{begin.isocalendar()[0]}-W{begin.isocalendar()[1]:02d}"
+        spellen, puzzels, lessen = {}, 0, 0
+        for d, s, u in self.speellog():
+            if not (begin.isoformat() <= d <= eind.isoformat()):
+                continue
+            if s == "puzzel":
+                puzzels += 1
+            elif s == "les":
+                lessen += 1
+            else:
+                r = spellen.setdefault(s, {"gespeeld": 0, "gewonnen": 0})
+                r["gespeeld"] += 1
+                r["gewonnen"] += u == "w"
+        gespeeld = sum(r["gespeeld"] for r in spellen.values())
+        return {"week": week, "van": begin.isoformat(), "tot": eind.isoformat(), "spellen": spellen, "puzzels": puzzels, "lessen": lessen,
+                "gespeeld": gespeeld, "gewonnen": sum(r["gewonnen"] for r in spellen.values()),
+                "totaal": gespeeld + puzzels + lessen, "gezien": self.archief.meta("week_gezien") == week}
+
+    def api_spellog(self, q, b):
+        soort = str((b or {}).get("soort", ""))
+        if soort not in ("patience", "sudoku", "woordzoeker"):
+            raise ValueError("Onbekend spel")
+        self.log_spel(soort, "w")
+        return {"ok": True}
+
+    def api_weekoverzicht(self, q, b):
+        if b and b.get("gezien"):
+            self.archief.meta("week_gezien", str(b["gezien"])[:10])
+        return self.weekoverzicht()
+
+    # ---- Gespeelde partijen bewaren om later terug te kijken
+    def api_partijen(self, q, b):
+        try:
+            lijst = json.loads(self.archief.meta("partijen") or "[]")
+        except Exception:
+            lijst = []
+        if b and b.get("partij"):
+            p = b["partij"]
+            if p.get("soort") not in ("schaken", "dammen"):
+                raise ValueError("Onbekend spel")
+            if len(json.dumps(p)) > 400_000:
+                raise ValueError("Partij te groot")
+            lijst = [x for x in lijst if x.get("id") != p.get("id")]
+            lijst.insert(0, p)
+            lijst = lijst[:30]
+            self.archief.meta("partijen", json.dumps(lijst))
+        elif b and b.get("wis"):
+            lijst = [x for x in lijst if str(x.get("id")) != str(b["wis"])]
+            self.archief.meta("partijen", json.dumps(lijst))
+        if q.get("id"):
+            return {"partij": next((x for x in lijst if str(x.get("id")) == q["id"]), None)}
+        # de lijst zonder de zware standen
+        return {"partijen": [{k: v for k, v in x.items() if k not in ("partij", "st")} for x in lijst]}
 
     # ---- Teletekst
     def api_teletekst(self, q, b):
@@ -533,8 +736,9 @@ class ExtraMixin:
             else:
                 data, _ = haal_op(UPDATE_URL, timeout=10)
                 info = json.loads(data.decode("utf-8"))
-        except Exception:
-            return {"ingesteld": True, "versie": VERSIE, "fout": True}
+        except Exception as e:
+            LOG.warning("Updatecontrole lukte niet (%s): %s", UPDATE_GITHUB or UPDATE_URL, e)
+            return {"ingesteld": True, "versie": VERSIE, "fout": True, "reden": str(e)[:160]}
         nieuwer = versie_tuple(info.get("versie")) > versie_tuple(VERSIE)
         if nieuwer:
             self.update_info = info

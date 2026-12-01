@@ -259,18 +259,19 @@ class MediaMixin:
             klaar = []
         if b and b.get("les"):
             les = str(b["les"])
-            if not re.fullmatch(r"[a-z]{2,20}", les):
+            if not re.fullmatch(r"[a-z]{2,20}|dag\d{8}", les):
                 raise ValueError("Onbekende les")
             if les not in klaar:
                 klaar.append(les)
                 self.archief.meta("schaaktraining", json.dumps(klaar))
+                self.log_spel("puzzel" if les.startswith("dag") else "les")
         return {"klaar": klaar}
 
     # ---------------------------------------------------------------- lopend spel bewaren
     def api_spelbewaar(self, q, b):
         """Een lopend spel bewaren, zodat u na het afsluiten verder kunt spelen."""
         soort = str((b or {}).get("soort") or q.get("soort") or "")
-        if soort not in ("schaken", "dammen", "patience"):
+        if soort not in ("schaken", "dammen", "patience", "woordspel"):
             raise ValueError("Onbekend spel")
         sleutel = "spel_" + soort
         if b is not None and "spel" in b:
@@ -279,11 +280,24 @@ class MediaMixin:
             if len(tekst) > 3_000_000:
                 raise ValueError("Spel te groot")
             self.archief.meta(sleutel, tekst)
+            self.laatst_gespeeld = time.time()
             return {"ok": True}
         try:
             return {"spel": json.loads(self.archief.meta(sleutel) or "null")}
         except Exception:
             return {"spel": None}
+
+    # ---------------------------------------------------------------- woordspel
+    def api_woorden(self, q, b):
+        """De woordenlijst voor het woordspel (eenmalig per spel opgehaald en in het geheugen bewaard)."""
+        taal = q.get("taal", "nl")
+        if taal not in ("nl", "en", "de", "fr"):
+            raise ValueError("Onbekende taal")
+        cache = getattr(self, "woorden_cache", None) or {}
+        if taal not in cache:
+            cache[taal] = {"woorden": woordenlijst(taal), "basis": woordenlijst(taal, "basis")}
+            self.woorden_cache = cache
+        return cache[taal]
 
     # ---------------------------------------------------------------- spelresultaten
     def api_spelstats(self, q, b):
@@ -294,7 +308,7 @@ class MediaMixin:
             stats = {}
         if b and b.get("sleutel"):
             sleutel, uitslag = str(b["sleutel"]), b.get("uitslag")
-            if not re.fullmatch(r"(schaken|dammen)\|(makkelijk|gemiddeld|moeilijk)\|(0|1|5|10|15|20)", sleutel) or uitslag not in ("w", "v", "r"):
+            if not re.fullmatch(r"(schaken|dammen|woordspel)\|(10|[1-9]|makkelijk|gemiddeld|moeilijk)\|(0|1|5|10|15|20)", sleutel) or uitslag not in ("w", "v", "r"):
                 raise ValueError("Onbekende uitslag")
             r = stats.setdefault(sleutel, {"gespeeld": 0, "gewonnen": 0, "verloren": 0, "remise": 0, "reeks": 0})
             r["gespeeld"] += 1
@@ -308,6 +322,7 @@ class MediaMixin:
                 r["remise"] += 1
                 r["reeks"] = 0
             self.archief.meta("spelstats", json.dumps(stats))
+            self.log_spel(sleutel.split("|")[0], uitslag)
             return {"stats": stats, "record": r}
         return {"stats": stats}
 

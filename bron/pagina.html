@@ -512,7 +512,7 @@ function pijltjes(){ const p = $("#pillen"); const over = p.scrollWidth > p.clie
   $("#pilLinks").hidden = !over || p.scrollLeft < 5; $("#pilRechts").hidden = !over || p.scrollLeft + p.clientWidth > p.scrollWidth - 5; }
 function actiefId(){
   const v = S.view.soort === "artikel" ? (S.vorige ? S.vorige.view : {}) : S.view;
-  if (["sudoku", "woordzoeker", "schaken", "dammen", "schaaktraining", "damtraining", "patience"].includes(v.soort)) return "puzzels";
+  if (["sudoku", "woordzoeker", "schaken", "dammen", "schaaktraining", "damtraining", "patience", "woordspel", "partijen"].includes(v.soort)) return "puzzels";
   if (v.soort === "controle") return "instellingen";
   if (v.soort === "wedstrijd") return "voetbal";
   return v.soort === "rubriek" ? v.id : v.soort;
@@ -548,7 +548,7 @@ function ga(view, scroll){
 }
 function gaNaar(id){
   if (["home","netbinnen","aanbevolen","bewaard","zoeken","weer","instellingen","hulp","interesses","welkom",
-       "teletekst","luisteren","puzzels","verkeer","sudoku","woordzoeker","controle","schaken","dammen","voetbal","kijken","schaaktraining","damtraining","patience"].includes(id)) ga({soort:id});
+       "teletekst","luisteren","puzzels","verkeer","sudoku","woordzoeker","controle","schaken","dammen","voetbal","kijken","schaaktraining","damtraining","patience","woordspel","partijen"].includes(id)) ga({soort:id});
   else ga({soort:"rubriek", id});
 }
 function terug(){
@@ -618,7 +618,7 @@ VIEWS.home = async v => {
   v.dia = v.dia || 0;
   let h = `<div class="groetregel"><div><h1>${esc(S.groet)}${S.start.woonplaats ? "" : ""}</h1><p>Het is ${esc(S.datum)}.${d.aantal_nieuw ? ` Er ${d.aantal_nieuw === 1 ? "is 1 nieuw bericht" : `zijn ${d.aantal_nieuw} nieuwe berichten`} sinds uw vorige bezoek.` : ""}</p></div>
     <button class="knop" type="button" id="koppenvoor">${ic("luid")} De belangrijkste koppen voorlezen</button></div>
-    ${waarschuwingBanner(d.waarschuwingen)}
+    ${waarschuwingBanner(d.waarschuwingen)}<div id="uitnodigingplek">${uitnodigingHTML()}</div>
     <section class="uitslagen" id="uitslagen" hidden aria-label="Voetbaluitslagen, klik voor alle wedstrijden" data-ga="voetbal" title="Klik voor alle wedstrijden en live meeluisteren"></section>`;
   if (d.carrousel.length){
     h += `<section class="carrousel" aria-label="Belangrijkste nieuws" id="carrousel">
@@ -1042,6 +1042,9 @@ VIEWS.instellingen = v => {
     <div class="paneel" data-cat="nieuws"><h2>Ochtendoverzicht en meldingen</h2><p>‘s Ochtends ziet u eerst een kort overzicht. Bij weeralarm of nieuws over uw woonplaats krijgt u een melding op het scherm.</p>
       <div class="schakels">${schakel("ochtendoverzicht", "Ochtendoverzicht laten zien")}${schakel("meldingen", "Meldingen bij belangrijk nieuws")}</div>
       <div class="rij" style="margin-top:.8rem"><button class="knop" type="button" id="ochtendnu">${ic("klok")} Ochtendoverzicht nu bekijken</button>${S.start.windows ? `<button class="knop" type="button" id="proefmelding">${ic("bel")} Proefmelding sturen</button>` : ""}</div></div>
+    <div class="paneel" data-cat="nieuws"><h2>Meldingen om te spelen</h2><p>Een vriendelijke herinnering, zoals ‘Zin in een lekker potje schaken?’. Klik op de melding en het spel opent meteen.</p>
+      <p class="instlabel">Hoe vaak?</p>${keuzes("spel_meldingen", [["uit", "Nooit"], ["1", "Eén keer per dag"], ["2", "Twee keer per dag"]])}
+      <p class="instlabel">Bij één keer per dag: wanneer?</p>${keuzes("spel_moment", [["ochtend", "In de ochtend"], ["middag", "In de middag"], ["avond", "In de avond"]])}</div>
     <div class="paneel" data-cat="nieuws"><h2>Nieuws vanzelf bijwerken</h2>${keuzes("verversen_minuten", [[10, "Elke 10 minuten"], [15, "Elke 15 minuten"], [30, "Elke 30 minuten"], [0, "Niet"]])}</div>
     <div class="paneel" data-cat="geluid"><h2>Voorlezen</h2><p>Kies de stem die u het prettigst vindt. Klik op ‘Luister’ om de stem te horen.</p>
       ${S.start.edge ? "" : `<p class="melding">De natuurlijke stemmen zijn op deze computer nog niet geïnstalleerd. Ze komen er vanzelf bij als het programma opnieuw gemaakt wordt met maak_exe.bat (of: pip install edge-tts).</p>`}
@@ -1063,7 +1066,8 @@ VIEWS.instellingen = v => {
       ${S.start.update_ingesteld ? `<button class="knop" type="button" id="updatenu">${ic("download")} Controleren op een nieuwe versie</button>` : ""}</div></div>
     <div class="onderaan"><button class="knop hoofd" type="button" id="opslaan2">${ic("vink")} Opslaan</button></div>
     <p class="versievoet"><span>Nieuws voor Iedereen</span> <b class="notrans">${esc(t("Versie"))} ${esc(S.start.versie_app)}</b>
-      <button class="linkknop" type="button" id="watnieuwknop">${esc(t("Wat is er nieuw?"))}</button></p></div></div>`);
+      <button class="linkknop" type="button" id="watnieuwknop">${esc(t("Wat is er nieuw?"))}</button>
+      ${S.start.update_ingesteld ? `<button class="linkknop" type="button" id="updatevoet">${esc(t("Controleren op een nieuwe versie"))}</button>` : ""}</p></div></div>`);
   const toonCat = id => {
     v.cat = id;
     $$(".instnav [data-instcat]").forEach(b => b.setAttribute("aria-current", b.dataset.instcat === id ? "true" : "false"));
@@ -1073,6 +1077,7 @@ VIEWS.instellingen = v => {
   $$(".instnav [data-instcat]").forEach(b => b.onclick = () => toonCat(b.dataset.instcat));
   toonCat(v.cat || "taal");
   $("#watnieuwknop").onclick = () => watIsNieuw(true);
+  if ($("#updatevoet")) $("#updatevoet").onclick = () => { toast(t("Even kijken of er een nieuwe versie is…")); updateCheck(true); };
   bindTaalLand($("#taalpaneel"));
   /* eigen stijl meteen laten zien */
   const stijlNu = () => {
@@ -1116,6 +1121,7 @@ VIEWS.instellingen = v => {
       eenvoudig:druk("eenvoudig"), meescrollen:druk("meescrollen"), hulp_email:$("#hulpmail").value.trim(),
       geluiden:druk("geluiden"), animaties:druk("animaties"), geluid_volume:waarde("geluid_volume"),
       thema:I.thema, stem:I.stem, verversen_minuten:waarde("verversen_minuten"), voorleessnelheid:waarde("voorleessnelheid"),
+      spel_meldingen:waarde("spel_meldingen"), spel_moment:waarde("spel_moment"),
       accent:waarde("accent"), lettertype:waarde("lettertype"), regelafstand:waarde("regelafstand"), letterafstand:waarde("letterafstand"),
       knoppen_groot:druk("knoppen_groot"), grote_cursor:druk("grote_cursor"), klok12:druk("klok12"),
       regio_alleen_stad:druk("regio_alleen_stad"), home_carrousel:druk("home_carrousel"), home_inhetkort:druk("home_inhetkort"), home_interesses:druk("home_interesses"), home_snel:druk("home_snel"),
@@ -1154,6 +1160,7 @@ __MEDIA_JS__
 __SPELLEN_JS__
 __SCHAAKLES_JS__
 __PATIENCE_JS__
+__WOORDSPEL_JS__
 __RADAR_JS__
 __I18N_DATA__
 __I18N_JS__
@@ -1198,11 +1205,12 @@ async function statusNu(){
   try {
     const s = await api("/api/status");
     systeemThema(s.systeem_donker);
-    S.start.weer_kort = s.weer_kort; zetWeerknop(); zetOnline(s); zetTicker(s.laatste); zetTellers(s.tellers);
+    S.start.weer_kort = s.weer_kort; zetWeerknop(); zetOnline(s); zetTicker(s.laatste); zetTellers(s.tellers); meldingStatus(s);
     if (s.versie !== S.versie){ S.versie = s.versie; if (S.view.soort === "rubriek") laadRubriek(S.view, false, true); }
   } catch(e){}
 }
 setInterval(statusNu, 30000);
+window.addEventListener("focus", () => { if (S.start) statusNu(); });
 window.addEventListener("online", async () => { zetOnline(await api("/api/verbinding", {}).catch(() => ({online:false}))); });
 
 /* ---------------- Start ---------------- */
@@ -1216,7 +1224,7 @@ window.addEventListener("online", async () => { zetOnline(await api("/api/verbin
   pasToe();
   statusNu();
   if (S.start.inst.eerste_start){ gaNaar("home"); opstartKlaar(openSetup); }
-  else { gaNaar("home"); opstartKlaar(() => setTimeout(() => { if (!watIsNieuw(false)) ochtendCheck(false); }, 900)); }
+  else { gaNaar("home"); opstartKlaar(() => setTimeout(() => { if (!watIsNieuw(false)) ochtendCheck(false); setTimeout(() => weekOverzicht(false), 1500); }, 900)); }
   if (S.start.update_ingesteld) setTimeout(() => updateCheck(false), 8000);
 })();
 </script>

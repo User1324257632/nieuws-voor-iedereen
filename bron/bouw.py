@@ -15,6 +15,8 @@ Volgorde van het eindbestand:
   logboek.py  - foutenlogboek, rapport en controle van de bronnen
   extra.py    - Teletekst, weerwaarschuwingen, meldingen, delen, updates
   media.py    - radiozenders, tv kijken en live voetbal
+  land.py     - landen en talen
+  woorden.py  - woordenlijsten voor het woordspel (ingepakt)
   staart.py   - de dienst (API), de kleine webserver en het venster
 """
 import os
@@ -35,7 +37,7 @@ for plek, bestand in (("__ICONEN__", "iconen.js"), ("__EXTRA_JS__", "extra.js"),
                       ("__WELKOM_JS__", "welkom.js"), ("__WELKOM_CSS__", "welkom.css"),
                       ("__MEDIA_JS__", "media.js"), ("__MEDIA_CSS__", "media.css"),
                       ("__SPELLEN_JS__", "spellen.js"), ("__SPELLEN_CSS__", "spellen.css"),
-                      ("__SCHAAKLES_JS__", "schaakles.js"), ("__PATIENCE_JS__", "patience.js"), ("__RADAR_JS__", "radar.js"), ("__I18N_DATA__", "i18n_data.js"), ("__I18N_JS__", "i18n.js")):
+                      ("__SCHAAKLES_JS__", "schaakles.js"), ("__PATIENCE_JS__", "patience.js"), ("__WOORDSPEL_JS__", "woordspel.js"), ("__RADAR_JS__", "radar.js"), ("__I18N_DATA__", "i18n_data.js"), ("__I18N_JS__", "i18n.js")):
     assert plek in html, plek
     html = html.replace(plek, lees(bestand))
 logo = lees("logo.svg")
@@ -48,7 +50,7 @@ pagina = ("\n# =================================================================
           "# ==========================================================================\n\n"
           "PAGINA = r'''" + html + "'''\n")
 uit = (lees("kop.py") + "\n" + lees("basis.py") + pagina + lees("spraak.py") + lees("logboek.py")
-       + lees("extra.py") + lees("media.py") + lees("land.py") + lees("staart.py"))
+       + lees("extra.py") + lees("media.py") + lees("land.py") + lees("woorden.py") + lees("staart.py"))
 doel = os.path.join(MAP, "nieuws_app.py")
 with open(doel, "w", encoding="utf-8") as fh:
     fh.write(uit)

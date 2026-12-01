@@ -1,7 +1,14 @@
 /* ======================================================================
    Spellen: schaken en dammen tegen de computer
    ====================================================================== */
-const SPEL_NIVEAUS = [["makkelijk", "Makkelijk"], ["gemiddeld", "Gemiddeld"], ["moeilijk", "Moeilijk"]];
+/* Tien sterktes voor elk spel tegen de computer (1 = Beginner, 10 = Meester) */
+const NIVEAUS = [[1, "Beginner", "Speelt heel rustig en ziet veel over het hoofd"], [2, "Leerling", "Maakt nog vaak foutjes"],
+  [3, "Rustig", "Een vriendelijke tegenstander"], [4, "Gezellig", "Let al beter op"], [5, "Gemiddeld", "Een gewone tegenstander"],
+  [6, "Clubspeler", "Speelt zoals iemand van de club"], [7, "Sterk", "Denkt drie zetten vooruit"], [8, "Expert", "Laat weinig liggen"],
+  [9, "Kampioen", "Denkt ver vooruit"], [10, "Meester", "Het allersterkst; neemt de tijd"]];
+const niveauNr = v => { const n = typeof v === "number" ? v : ({makkelijk:3, gemiddeld:5, moeilijk:9})[v] || parseInt(v, 10) || 5; return Math.max(1, Math.min(10, n)); };
+const niveauNaam = v => NIVEAUS[niveauNr(v) - 1][1];
+const SPEL_NIVEAUS = NIVEAUS.map(([n, naam]) => [n, naam]);
 const wachtFrame = () => new Promise(r => setTimeout(r, 30));
 /* =========================== SCHAKEN =========================== */
 /* Het bord: 64 vakjes, index 0 = a8 (linksboven vanuit wit), 63 = h1.
@@ -154,7 +161,9 @@ function skRustig(st, alfa, beta, diepte){
   }
   return alfa;
 }
+let SK_GRENS = 0;   /* tijdslimiet voor de sterkste stand */
 function skZoek(st, diepte, alfa, beta, ply){
+  if (SK_GRENS && Date.now() > SK_GRENS) throw "tijd";
   if (diepte <= 0) return skRustig(st, alfa, beta, 4);
   const zetten = skLegaal(st).sort((a, b) => skOrde(b) - skOrde(a));
   if (!zetten.length) return skSchaak(st) ? -100000 + ply : 0;
@@ -165,18 +174,34 @@ function skZoek(st, diepte, alfa, beta, ply){
   }
   return alfa;
 }
-function skBeste(st, niveau){
-  const werk = skKopie(st);
-  if (niveau === "moeilijk"){        /* sterkst: 4 zetten vooruit denken, met snoeien vanaf de eerste zet */
-    let beste = null, bs = -1e9;
-    for (const z of skLegaal(werk).sort((a, b) => skOrde(b) - skOrde(a))){
-      const t = skDoe(werk, z); const s = -skZoek(werk, 3, -1e9, -bs, 1); skTerug(werk, z, t);
-      if (s > bs){ bs = s; beste = z; }
-    }
-    return beste;
+/* Per stand: hoe ver vooruit, hoeveel 'menselijke' onzekerheid, en hoe vaak een zomaar-zet */
+const SK_STAND = [null, {d:1, ruis:500, wild:.45}, {d:1, ruis:300, wild:.25}, {d:1, ruis:160, wild:.1}, {d:1, ruis:80, wild:.04},
+  {d:2, ruis:30, wild:0}, {d:2, ruis:12, wild:0}, {d:3, ruis:8, wild:0}, {d:3, ruis:0, wild:0}, {d:4, ruis:0, wild:0}, {d:5, ruis:0, wild:0, tijd:6000}];
+function skScherp(werk, diepte, zetten){
+  let beste = null, bs = -1e9;
+  for (const z of zetten){
+    const t = skDoe(werk, z);
+    let s;
+    try { s = -skZoek(werk, diepte - 1, -1e9, -bs, 1); } finally { skTerug(werk, z, t); }
+    if (s > bs){ bs = s; beste = z; }
   }
-  const diepte = niveau === "makkelijk" ? 1 : 2;
-  const ruis = niveau === "makkelijk" ? 160 : 30;
+  return beste;
+}
+function skBeste(st, niveau){
+  const werk = skKopie(st), P = SK_STAND[niveauNr(niveau)];
+  const alle = skLegaal(werk).sort((a, b) => skOrde(b) - skOrde(a));
+  if (!alle.length) return null;
+  if (P.wild && Math.random() < P.wild) return alle[Math.floor(Math.random() * alle.length)];
+  if (P.d >= 3 && !P.ruis){
+    if (!P.tijd) return skScherp(werk, P.d, alle);
+    /* Meester: eerst 4 diep (altijd klaar), dan proberen 5 diep binnen de tijd */
+    const veilig = skScherp(werk, 4, alle);
+    SK_GRENS = Date.now() + P.tijd;
+    try { return skScherp(werk, 5, [veilig, ...alle.filter(z => z !== veilig)]); }
+    catch(e){ if (e !== "tijd") throw e; return veilig; }
+    finally { SK_GRENS = 0; }
+  }
+  const diepte = P.d, ruis = P.ruis;
   const scores = skLegaal(werk).sort((a, b) => skOrde(b) - skOrde(a)).map(z => {
     const t = skDoe(werk, z); const s = -skZoek(werk, diepte - 1, -1e9, 1e9, 1); skTerug(werk, z, t);
     return {z, s: s + (ruis ? Math.random() * ruis : 0)};
@@ -292,15 +317,17 @@ function dmZoek(st, diepte, alfa, beta, ply, grens){
   }
   return alfa;
 }
+const DM_STAND = [null, {d:1, ruis:320, kans:.45}, {d:1, ruis:200, kans:.3}, {d:1, ruis:130, kans:.2}, {d:2, ruis:70, kans:.15},
+  {d:2, ruis:35, kans:.12}, {d:3, ruis:20, kans:.07}, {d:3, ruis:10, kans:.04}, {d:4, ruis:5, kans:.02}, {d:4, ruis:0, kans:0}, {d:5, ruis:0, kans:0}];
 function dmBeste(st, niveau){
-  /* makkelijk: 1 zet vooruit, gemiddeld: 2, moeilijk: 3. Met wat menselijke onzekerheid. */
-  const diepte = niveau === "makkelijk" ? 1 : niveau === "gemiddeld" ? 2 : 3;
-  const ruis = niveau === "makkelijk" ? 130 : niveau === "gemiddeld" ? 35 : 12;
+  /* Hoe hoger de stand, hoe verder vooruit en hoe minder menselijke onzekerheid. */
+  const P = DM_STAND[niveauNr(niveau)];
+  const diepte = P.d, ruis = P.ruis;
   const scores = dmZetten(st).map(z => ({z, s: -dmZoek(dmDoe(st, z), diepte - 1, -1e9, 1e9, 1, diepte + 2) + Math.random() * ruis}));
   scores.sort((a, b) => b.s - a.s);
   if (!scores.length) return null;
   /* af en toe kiest hij, net als een mens, een iets mindere zet */
-  const kans = niveau === "makkelijk" ? .3 : niveau === "gemiddeld" ? .15 : .05;
+  const kans = P.kans;
   if (scores.length > 1 && Math.random() < kans && scores[1].s > scores[0].s - 60) return scores[1].z;
   return scores[0].z;
 }
@@ -351,7 +378,8 @@ S.spelOpties = S.spelOpties || {};
 /* ---------------- Het menu ---------------- */
 function spelMenu(soort){
   const A = SPELLEN[soort];
-  const o = S.spelOpties[soort] = S.spelOpties[soort] || {niveau:"gemiddeld", kleur:"w", tijd:0};
+  const o = S.spelOpties[soort] = S.spelOpties[soort] || {niveau:5, kleur:"w", tijd:0};
+  o.niveau = niveauNr(o.niveau);
   const lopend = (S.spel && S.spel.soort === soort && !S.spel.uitkomst) || !!(S.bewaardSpel || {})[soort];
   zetKop(A.naam, A.uitleg, soort === "dammen" ? [{t:"Spelregels", ic:"hulp", f:dmRegels}, {t:"Leren dammen", ic:"lamp", f:() => ga({soort:"damtraining"})}] : [{t:"Leren schaken", ic:"lamp", f:() => ga({soort:"schaaktraining"})}]);
   const groep = (titel, sleutel, opties, uitleg) => `<div class="smgroep"><h3>${titel}</h3>${uitleg ? `<p>${uitleg}</p>` : ""}
@@ -359,11 +387,13 @@ function spelMenu(soort){
   const stuk = (kl) => soort === "schaken" ? `<span class="smstuk stuk ${kl}">♚︎</span>` : `<span class="smschijf schijf ${kl}"></span>`;
   inhoud(`<div class="spelmenu" style="--c:${A.kleur}">
     <div class="smkop"><span class="smicoon">${ic(A.icoon)}</span><div><h2>${A.naam}</h2><p>Kies hoe u wilt spelen en klik op ‘Begin’. Het spel opent over het hele scherm.</p></div></div>
-    ${groep("Hoe sterk speelt de computer?", "niveau", [["makkelijk", "Makkelijk", "Om rustig te leren"], ["gemiddeld", "Gemiddeld", "Een gewone tegenstander"], ["moeilijk", "Moeilijk", "Denkt goed vooruit"]])}
+    ${niveauGroep(o)}
     ${groep("Met welke kleur speelt u?", "kleur", [["w", "Wit", "U begint", stuk("wit")], ["b", "Zwart", "De computer begint", stuk("zwart")], ["willekeurig", "Willekeurig", "Laat het lot beslissen", `<span class="smdobbel">${ic("dobbel")}</span>`]])}
     ${groep("Bedenktijd per speler", "tijd", TIJDEN.map(([w, n]) => [w, n, w ? "per speler" : "Rustig aan"]), "Met een klok heeft elke speler een vaste tijd voor het hele spel. Is uw tijd op, dan heeft u verloren.")}
     ${soort === "dammen" ? `<button class="smtraining" type="button" data-ga="damtraining"><span class="smicoon" style="--c:#2E7D32">${ic("lamp")}</span><span><b>Leren dammen</b><span>Schuiven, slaan, een dam halen en slimme slagen. Met opdrachten op het bord.</span></span>${ic("verder")}</button>` : ""}
-    ${soort === "schaken" ? `<button class="smtraining" type="button" data-ga="schaaktraining"><span class="smicoon" style="--c:#2E7D32">${ic("lamp")}</span><span><b>Leren schaken</b><span>Korte lessen: hoe lopen de stukken, schaakmat zetten, de vork, rokeren en meer. Met opdrachten op het bord.</span></span>${ic("verder")}</button>` : ""}
+    ${soort === "schaken" ? `<button class="smtraining" type="button" data-ga="schaaktraining"><span class="smicoon" style="--c:#2E7D32">${ic("lamp")}</span><span><b>Leren schaken</b><span>50 korte lessen: de stukken, schaakmat zetten, trucs, eindspelen en beroemde partijen. <em class="smlesteller" id="smlesteller"></em></span></span>${ic("verder")}</button>
+      <button class="smtraining" type="button" id="smpartijen"><span class="smicoon" style="--c:#6A4C93">${ic("zoek")}</span><span><b>Mijn partijen</b><span>Uw gespeelde partijen terugkijken, met uitleg van de computer.</span></span>${ic("verder")}</button>` : ""}
+    ${soort === "dammen" ? `<button class="smtraining" type="button" id="smpartijen"><span class="smicoon" style="--c:#6A4C93">${ic("zoek")}</span><span><b>Mijn partijen</b><span>Uw gespeelde partijen terugkijken, met uitleg van de computer.</span></span>${ic("verder")}</button>` : ""}
     <p class="smstats" id="smstats"></p>
     <div class="smstart">${lopend ? `<button class="knop groot" type="button" id="smverder">${ic("play")} Verder met het vorige spel</button>` : ""}
       <button class="knop hoofd groot smbegin" type="button" id="smbegin">${ic("play")} Begin</button></div>
@@ -377,11 +407,14 @@ function spelMenu(soort){
   $$(".smopties").forEach(g => g.querySelectorAll(".smoptie").forEach(b => b.onclick = () => {
     o[g.dataset.optie] = JSON.parse(b.dataset.w);
     g.querySelectorAll(".smoptie").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-    toonStats();
+    toonStats(); niveauUitleg(o, soort);
   }));
-  toonStats();
-  api("/api/spelstats").then(d => { S.spelStats = d.stats; toonStats(); }).catch(() => {});
+  toonStats(); niveauUitleg(o, soort);
+  api("/api/spelstats").then(d => { S.spelStats = d.stats; toonStats(); niveauUitleg(o, soort); }).catch(() => {});
   $("#smbegin").onclick = () => spelStart(soort);
+  if ($("#smpartijen")) $("#smpartijen").onclick = () => ga({soort:"partijen", spel:soort});
+  const lesTel = () => { const el = $("#smlesteller"); if (el && S.lesKlaar) el.textContent = `${LESSEN.filter(l => S.lesKlaar.includes(l.id)).length} van de ${LESSEN.length} gedaan.`; };
+  if (soort === "schaken"){ if (S.lesKlaar) lesTel(); else api("/api/training").then(d => { S.lesKlaar = d.klaar; lesTel(); }).catch(() => {}); }
   if ($("#smverder")) $("#smverder").onclick = () => spelHervat(soort);
   if (!lopend && !(S.bewaardGevraagd || {})[soort]){
     (S.bewaardGevraagd = S.bewaardGevraagd || {})[soort] = true;
@@ -389,6 +422,38 @@ function spelMenu(soort){
       if (d.spel && d.spel.st){ (S.bewaardSpel = S.bewaardSpel || {})[soort] = d.spel; if (S.view && S.view.soort === soort) spelMenu(soort); }
     }).catch(() => {});
   }
+}
+/* ---------------- De tien sterktes in het menu ---------------- */
+function niveauGroep(o){
+  return `<div class="smgroep"><h3>Hoe sterk speelt de computer?</h3>
+    <div class="smopties smniveaus" data-optie="niveau">${NIVEAUS.map(([n, naam]) => `<button type="button" class="smoptie smniveau" data-w='${n}' aria-pressed="${o.niveau === n}"><span class="smnr notrans">${n}</span><b>${esc(naam)}</b></button>`).join("")}</div>
+    <p class="smniveauuitleg" id="smniveauuitleg"></p></div>`;
+}
+/* Een voorstel op grond van de resultaten tot nu toe */
+function niveauVoorstel(soort, nu){
+  const per = {};
+  Object.entries(S.spelStats || {}).forEach(([k, r]) => {
+    const [s, n] = k.split("|"); if (s !== soort) return;
+    const nr = niveauNr(n), p = per[nr] = per[nr] || {gespeeld:0, gewonnen:0, reeks:0};
+    p.gespeeld += r.gespeeld; p.gewonnen += r.gewonnen; if (nr === nu) p.reeks = r.reeks;
+  });
+  if (!Object.keys(per).length) return null;
+  const huidig = per[nu];
+  if (huidig && huidig.reeks >= 3 && nu < 10) return {n:nu + 1, waarom:"U wint de laatste tijd steeds."};
+  if (huidig && huidig.reeks <= -3 && nu > 1) return {n:nu - 1, waarom:"De computer won een paar keer op rij."};
+  const goed = Object.keys(per).map(Number).filter(n => per[n].gespeeld >= 2 && per[n].gewonnen / per[n].gespeeld >= .5);
+  if (goed.length){ const n = Math.min(10, Math.max(...goed) + 1); if (n !== nu) return {n, waarom:"Op de stand eronder wint u vaak."}; return null; }
+  const moeilijk = Object.keys(per).map(Number).filter(n => per[n].gespeeld >= 3 && per[n].gewonnen / per[n].gespeeld < .25);
+  if (moeilijk.length){ const n = Math.max(1, Math.min(...moeilijk) - 1); if (n !== nu) return {n, waarom:"Een iets rustigere tegenstander is leuker."}; }
+  return null;
+}
+function niveauUitleg(o, soort){
+  const el = $("#smniveauuitleg"); if (!el) return;
+  const [n, naam, uitleg] = NIVEAUS[o.niveau - 1], vs = niveauVoorstel(soort, o.niveau);
+  el.innerHTML = `<span><b><span class="notrans">${n}</span> · ${esc(t(naam))}</b>: ${esc(t(uitleg))}.</span>` +
+    (vs ? ` <span class="smvoorstel">${ic("lamp")} <span>${esc(t(vs.waarom))} ${esc(t("Probeer eens stand"))} <b class="notrans">${vs.n}</b> (${esc(t(niveauNaam(vs.n)))}).</span> <button class="linkknop" type="button" id="smvoorstelknop">${esc(t("Kies deze stand"))}</button></span>` : "");
+  const k = $("#smvoorstelknop");
+  if (k) k.onclick = () => { o.niveau = vs.n; $$(".smniveaus .smoptie").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.w === vs.n))); niveauUitleg(o, soort); GELUID.speel("tik"); };
 }
 /* ---------------- Bewaren en hervatten ---------------- */
 function spelOpslaan(g){
@@ -409,7 +474,7 @@ function spelHervat(soort){
   if (S.spel.A.beurt(S.spel.st) !== S.spel.mens) setTimeout(() => spelComputer(), 900);
 }
 /* ---------------- Zet terugnemen (makkelijk en gemiddeld) ---------------- */
-const magTerug = g => g && g.opties.niveau !== "moeilijk" && !g.uitkomst && !g.denkt && !g.typt && g.A.beurt(g.st) === g.mens && (g.terug || []).some(t => t.mens);
+const magTerug = g => g && niveauNr(g.opties.niveau) <= 8 && !g.uitkomst && !g.denkt && !g.typt && g.A.beurt(g.st) === g.mens && (g.terug || []).some(t => t.mens);
 function spelTerug(){
   const g = S.spel; if (!magTerug(g)) return;
   let t;
@@ -429,7 +494,8 @@ function spelStart(soort){
   const mens = o.kleur === "willekeurig" ? (Math.random() < .5 ? "w" : "b") : o.kleur;
   S.spel = {soort, A, opties:o, mens, st:A.nieuw(), sel:-1, laatste:null, hint:null, zetten:[], denkt:false, uitkomst:null, reden:"",
             klok: o.tijd ? {w:o.tijd * 60000, b:o.tijd * 60000} : null, tik:Date.now(), id:Math.random()};
-  const groet = {makkelijk:"Ik speel rustig, dus neem gerust de tijd.", gemiddeld:"Ik zal mijn best doen.", moeilijk:"Ik ga er eens goed voor zitten."}[o.niveau];
+  const nv = niveauNr(o.niveau);
+  const groet = nv <= 3 ? "Ik speel rustig, dus neem gerust de tijd." : nv <= 6 ? "Ik zal mijn best doen." : nv <= 8 ? "Ik ga goed opletten." : "Ik ga er eens goed voor zitten.";
   S.spel.chat = [{wie:"c", tekst:`Hallo! Ik speel met ${mens === "w" ? "zwart" : "wit"}. ${groet} Veel plezier!`, soort:""}];
   if (o.tijd) S.spel.chat.push({wie:"c", tekst:`We hebben allebei ${o.tijd} ${o.tijd === 1 ? "minuut" : "minuten"}. Ik denk mee op mijn eigen klok.`, soort:""});
   spelOpenen();
@@ -539,7 +605,7 @@ function spelTeken(){
   const [status, soort] = spelStatus();
   const kleurNaam = kl => kl === "w" ? "wit" : "zwart";
   const comp = g.mens === "w" ? "b" : "w";
-  const niveau = {makkelijk:"makkelijk", gemiddeld:"gemiddeld", moeilijk:"moeilijk"}[g.opties.niveau];
+  const niveau = niveauNaam(g.opties.niveau);
   const klok = (wie, kl, naam) => `<div class="spelspeler ${wie}" id="klok-${wie}">
       <span class="spkleur ${kleurNaam(kl)}"></span><span class="spnaam"><b>${naam}</b><span>${t(kleurNaam(kl))}${wie === "computer" ? `, ${t(niveau)}` : ""}</span></span>
       ${g.klok ? `<span class="kltijd">${tijdTekst(g.klok[kl])}</span>` : ""}
@@ -550,7 +616,7 @@ function spelTeken(){
       <div class="spelstatus ${soort}" aria-live="polite">${esc(status)}</div>
       <div class="spvol-knoppen">
         <button class="knop groot" type="button" id="sptip" ${g.uitkomst || g.denkt || g.A.beurt(g.st) !== g.mens ? "disabled" : ""}>${ic("lamp")} Tip</button>
-        ${!g.uitkomst && g.opties.niveau !== "moeilijk" ? `<button class="knop groot" type="button" id="spterug" ${magTerug(g) ? "" : "disabled"}>${ic("vorig")} Zet terug</button>` : ""}
+        ${!g.uitkomst && niveauNr(g.opties.niveau) <= 8 ? `<button class="knop groot" type="button" id="spterug" ${magTerug(g) ? "" : "disabled"}>${ic("vorig")} Zet terug</button>` : ""}
         ${g.uitkomst && (g.partij || []).length > 1 ? `<button class="knop hoofd groot" type="button" id="spbekijk">${ic("zoek")} Partij terugkijken</button>` : ""}
         ${g.uitkomst ? `<button class="knop groot" type="button" id="spopnieuw">${ic("vernieuw")} Nog een keer</button>` : ""}
       </div>
@@ -629,7 +695,7 @@ function bedenktijd(g, zetten, beste){
   if (zetten.length === 1) ms = r(700, 1300);
   else if (g.zetten.length < 6) ms = r(900, 2200);
   else if (beste && g.A.slaat(beste) && g.laatste && g.A.slaat(g.laatste)) ms = r(1000, 2400);   /* terugslaan */
-  else ms = {makkelijk:r(1500, 3500), gemiddeld:r(2000, 5000), moeilijk:r(2500, 6500)}[g.opties.niveau];
+  else { const nv = niveauNr(g.opties.niveau); ms = nv <= 3 ? r(1500, 3500) : nv <= 6 ? r(2000, 5000) : r(2500, 6500); }
   if (Math.random() < .12 && zetten.length > 3) ms += r(1500, 4000);                              /* af en toe twijfelen */
   if (g.klok){ const over = g.klok[g.A.beurt(g.st)]; ms = Math.min(ms, Math.max(300, over / 25)); }
   return ms;
@@ -670,7 +736,7 @@ async function spelTip(){
   const g = S.spel; if (!g || g.denkt || g.uitkomst) return;
   $("#sptip").disabled = true; $("#sptip").innerHTML = `<i class="draai" aria-hidden="true"></i> Even denken…`;
   await wachtFrame();
-  g.hint = g.A.beste(g.st, "gemiddeld");
+  g.hint = g.A.beste(g.st, 6);
   if (g.hint) chatZeg(g, "c", g.soort === "schaken" ? `Een tip: probeer uw ${stukNaam(g.hint.p)} naar ${skVeld(g.hint.n)}.` : `Een tip: schuif van ${dmNummer(g.hint.van)} naar ${dmNummer(g.hint.naar)}.`, "tip");
   spelTeken();
   toast(g.soort === "schaken" ? "De groene vakjes laten een goede zet zien." : "De groene vakjes laten een goede zet zien.");
@@ -687,7 +753,12 @@ function spelEinde(winnaar, reden){
   const [tekst, soort] = spelStatus();
   GELUID.speel(soort === "gewonnen" ? "klaar" : soort === "verloren" ? "fout" : "aan");
   /* resultaat bewaren en, na een reeks, advies geven */
-  const sleutel = `${g.soort}|${g.opties.niveau}|${g.opties.tijd}`;
+  const sleutel = `${g.soort}|${niveauNr(g.opties.niveau)}|${g.opties.tijd}`;
+  if ((g.partij || []).length > 1 && !g.uitArchief){
+    g.archiefId = g.archiefId || Date.now();
+    api("/api/partijen", {partij:{id:g.archiefId, soort:g.soort, datum:new Date().toISOString(), mens:g.mens, opties:{niveau:niveauNr(g.opties.niveau), tijd:g.opties.tijd},
+      uitkomst:winnaar, reden, zetten:g.zetten, partij:g.partij, st:g.st, laatste:g.laatste}}).catch(() => {});
+  }
   const bewaren = api("/api/spelstats", {sleutel, uitslag: winnaar === "remise" ? "r" : winnaar === g.mens ? "w" : "v"})
     .then(d => { S.spelStats = d.stats; return d.record; }).catch(() => null);
   setTimeout(async () => {
@@ -695,7 +766,7 @@ function spelEinde(winnaar, reden){
     if (S.spel !== g) return;
     const advies = r ? spelAdvies(g, r) : null;
     if (advies) chatZeg(g, "c", advies.zin, "advies");
-    const reeks = r && !advies && Math.abs(r.reeks) >= 2 ? `<p class="spreeks">${r.reeks > 0 ? `${r.reeks} keer op rij gewonnen` : `${-r.reeks} keer op rij verloren`} op ${esc(g.opties.niveau)}, ${esc(tijdNaam(g.opties.tijd))}.</p>` : "";
+    const reeks = r && !advies && Math.abs(r.reeks) >= 2 ? `<p class="spreeks">${r.reeks > 0 ? `${r.reeks} keer op rij gewonnen` : `${-r.reeks} keer op rij verloren`} op stand ${niveauNr(g.opties.niveau)} (${esc(niveauNaam(g.opties.niveau))}), ${esc(tijdNaam(g.opties.tijd))}.</p>` : "";
     const el = dialoog(soort === "gewonnen" ? "Gewonnen!" : soort === "verloren" ? "Verloren" : "Gelijkspel",
       `<p>${esc(tekst)}</p>${reeks}${advies ? `<div class="spadvies ${advies.soort}"><p>${esc(advies.zin)}</p>${advies.keuzes.length ? `<div class="rij">${advies.keuzes.map((k, i) => `<button class="knop hoofd" type="button" data-advies="${i}">${ic("play")} ${esc(k.t)}</button>`).join("")}</div>` : ""}</div>` : ""}`,
       [{t:"Bord bekijken"}, {t:"Naar het menu", f:spelSluiten},
@@ -705,7 +776,7 @@ function spelEinde(winnaar, reden){
       Object.assign(S.spelOpties[g.soort], advies.keuzes[+b.dataset.advies].opties);
       el.querySelector(".dialoogknoppen button").click();
       spelStart(g.soort);
-      toast(`Nieuw spel: ${S.spelOpties[g.soort].niveau}, ${tijdNaam(S.spelOpties[g.soort].tijd)}.`);
+      toast(`Nieuw spel: stand ${niveauNr(S.spelOpties[g.soort].niveau)} (${niveauNaam(S.spelOpties[g.soort].niveau)}), ${tijdNaam(S.spelOpties[g.soort].tijd)}.`);
     });
   }, 700);
 }
@@ -936,25 +1007,58 @@ function damOpeningCheck(g, z, doorMens){
 }
 
 /* =========================== ADVIES NA EEN REEKS =========================== */
-const MOEILIJKER = {makkelijk:"gemiddeld", gemiddeld:"moeilijk"}, MAKKELIJKER = {moeilijk:"gemiddeld", gemiddeld:"makkelijk"};
+const MOEILIJKER = n => niveauNr(n) < 10 ? niveauNr(n) + 1 : null, MAKKELIJKER = n => niveauNr(n) > 1 ? niveauNr(n) - 1 : null;
+const standTekst = n => `stand ${n} (${niveauNaam(n)})`;
 const KORTER = {0:10, 20:10, 15:10, 10:5, 5:1}, LANGER = {1:5, 5:10, 10:20, 15:20};
 const tijdNaam = t => t ? `${t} ${t === 1 ? "minuut" : "minuten"}` : "zonder klok";
 function spelAdvies(g, r){
   const o = g.opties, uit = [];
   if (r.reeks >= 3 && r.reeks % 3 === 0){
-    if (MOEILIJKER[o.niveau]) uit.push({t:`Speel op ${MOEILIJKER[o.niveau]}`, opties:{niveau:MOEILIJKER[o.niveau]}});
+    if (MOEILIJKER(o.niveau)) uit.push({t:`Speel op ${standTekst(MOEILIJKER(o.niveau))}`, opties:{niveau:MOEILIJKER(o.niveau)}});
     if (KORTER[o.tijd]) uit.push({t:o.tijd ? `Speel met ${KORTER[o.tijd]} ${KORTER[o.tijd] === 1 ? "minuut" : "minuten"}` : "Speel met een klok van 10 minuten", opties:{tijd:KORTER[o.tijd]}});
     const zin = uit.length
-      ? `U heeft nu ${r.reeks} keer op rij gewonnen op ${o.niveau}, ${tijdNaam(o.tijd)}. Tijd voor een grotere uitdaging?`
+      ? `U heeft nu ${r.reeks} keer op rij gewonnen op ${standTekst(niveauNr(o.niveau))}, ${tijdNaam(o.tijd)}. Tijd voor een grotere uitdaging?`
       : `U heeft nu ${r.reeks} keer op rij gewonnen, op de moeilijkste stand met de kortste klok. U bent bijna niet te verslaan!`;
     return {zin, keuzes: uit, soort:"beter"};
   }
   if (r.reeks <= -3 && r.reeks % 3 === 0){
-    if (MAKKELIJKER[o.niveau]) uit.push({t:`Speel op ${MAKKELIJKER[o.niveau]}`, opties:{niveau:MAKKELIJKER[o.niveau]}});
+    if (MAKKELIJKER(o.niveau)) uit.push({t:`Speel op ${standTekst(MAKKELIJKER(o.niveau))}`, opties:{niveau:MAKKELIJKER(o.niveau)}});
     if (o.tijd && LANGER[o.tijd]) uit.push({t:`Speel met ${LANGER[o.tijd]} minuten`, opties:{tijd:LANGER[o.tijd]}});
     if (o.tijd && !LANGER[o.tijd]) uit.push({t:"Speel zonder klok", opties:{tijd:0}});
     if (!uit.length) return null;
     return {zin:`Ik heb nu ${-r.reeks} keer op rij gewonnen. Zal ik het u iets makkelijker maken? Dan wordt het weer leuk.`, keuzes: uit, soort:"rustiger"};
   }
   return null;
+}
+
+/* =========================== MIJN PARTIJEN: LATER TERUGKIJKEN =========================== */
+VIEWS.partijen = async v => {
+  zetKop("Mijn partijen", "Uw laatste 30 partijen schaken en dammen. Klik op een partij om hem terug te kijken, met uitleg van de computer.",
+    [{t:"Naar schaken", ic:"schaak", f:() => ga({soort:"schaken"})}, {t:"Naar dammen", ic:"dam", f:() => ga({soort:"dammen"})}]);
+  laden("De partijen worden opgehaald…");
+  let lijst = [];
+  try { lijst = (await api("/api/partijen")).partijen || []; } catch(e){}
+  if (S.view !== v) return;
+  if (v.spel) lijst.sort((a, b) => (b.soort === v.spel) - (a.soort === v.spel));
+  if (!lijst.length){ inhoud(`<div class="leeg"><h2>Nog geen partijen</h2><p>Speel een partij schaken of dammen. Als hij af is, kunt u hem hier later rustig terugkijken.</p>
+    <div class="rij" style="justify-content:center"><button class="knop hoofd" type="button" data-ga="schaken">${ic("schaak")} Schaken</button><button class="knop" type="button" data-ga="dammen">${ic("dam")} Dammen</button></div></div>`); return; }
+  const uitslag = p => p.uitkomst === "remise" ? ["Gelijkspel", "remise"] : p.uitkomst === p.mens ? ["Gewonnen", "gewonnen"] : ["Verloren", "verloren"];
+  const datum = s => { const d = new Date(s); return `${d.getDate()} ${MAANDEN[d.getMonth()]} ${d.getFullYear()}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  inhoud(`<div class="partijlijst">${lijst.map(p => { const [u, kl] = uitslag(p); return `<div class="partijrij">
+      <span class="smicoon" style="--c:${SPELLEN[p.soort].kleur}">${ic(SPELLEN[p.soort].icoon)}</span>
+      <div class="ptinfo"><b>${esc(SPELLEN[p.soort].naam)}</b> <span class="ptuitslag ${kl}">${esc(u)}</span>
+        <span class="tijd">${esc(datum(p.datum))} · ${p.mens === "w" ? "met wit" : "met zwart"} · stand ${p.opties.niveau} (${esc(niveauNaam(p.opties.niveau))}) · ${(p.zetten || []).length} zetten</span></div>
+      <button class="knop hoofd" type="button" data-bekijk="${p.id}">${ic("zoek")} Terugkijken</button>
+      <button class="knop" type="button" data-wis="${p.id}" aria-label="Verwijderen">${ic("kruis")}</button></div>`; }).join("")}</div>`);
+  $$("[data-bekijk]").forEach(b => b.onclick = () => partijOpenen(b.dataset.bekijk));
+  $$("[data-wis]").forEach(b => b.onclick = () => dialoog("Partij verwijderen?", "<p>U kunt hem daarna niet meer terugkijken.</p>",
+    [{t:"Nee"}, {t:"Ja, verwijderen", hoofd:true, f:async () => { await api("/api/partijen", {wis:b.dataset.wis}).catch(() => {}); ga({soort:"partijen", spel:v.spel}); }}]));
+};
+async function partijOpenen(id){
+  const d = await api("/api/partijen?id=" + encodeURIComponent(id)).catch(() => null);
+  const p = d && d.partij; if (!p || !SPELLEN[p.soort]){ toast("Deze partij kon niet worden geopend."); return; }
+  S.spel = {soort:p.soort, A:SPELLEN[p.soort], opties:p.opties, mens:p.mens, st:p.st, laatste:p.laatste, zetten:p.zetten || [], partij:p.partij,
+    chat:[], klok:null, sel:-1, hint:null, denkt:false, typt:false, uitkomst:p.uitkomst, reden:p.reden, tik:Date.now(), id:Math.random(), uitArchief:true, archiefId:p.id};
+  await spelOpenen();
+  setTimeout(partijBekijken, 120);
 }

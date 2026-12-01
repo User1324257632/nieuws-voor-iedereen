@@ -326,6 +326,14 @@ async function ochtendCheck(altijd){
 /* Bij elke nieuwe versie hier een paar korte zinnen toevoegen (nieuwste bovenaan). Staat een versie er niet in,
    dan toont de app de tekst die u bij de release op GitHub schreef. */
 const WAT_NIEUW = {
+  "10.4": ["Nieuw spel: het Woordspel. Leg woorden op het bord tegen de computer, in het Nederlands, Engels, Duits of Frans.",
+           "Schaken, dammen en het woordspel hebben nu tien standen, van Beginner tot Meester. De app stelt zelf een stand voor die bij u past.",
+           "Leren schaken heeft nu 50 lessen, met eindspelen, matpatronen en vijf beroemde partijen om na te spelen.",
+           "Bij ‘Mijn partijen’ kijkt u uw gespeelde partijen later rustig terug, met uitleg van de computer.",
+           "Een vriendelijke melding om te spelen, zoals ‘Zin in een lekker potje schaken?’. Klik erop en het spel opent. Instellen bij Instellingen, Nieuws en voorpagina.",
+           "Elke maandag een weekoverzicht van wat u gespeeld heeft."],
+  "10.3": ["Onderaan bij Instellingen kunt u nu zelf controleren of er een nieuwe versie is.",
+           "Dit is de eerste update via GitHub. Werkt dit, dan krijgt u voortaan elke nieuwe versie vanzelf."],
   "10.2": ["De instellingen zijn verdeeld in vijf onderwerpen. Klik bovenaan op een onderwerp.",
            "Weerwaarschuwingen staan nu helemaal in uw eigen taal, ook in de meldingen van Windows.",
            "Bij de eerste start kunt u meteen uw kleur, lettertype en de voorpagina kiezen.",
@@ -360,7 +368,7 @@ async function updateCheck(handmatig){
   const d = await api("/api/update").catch(() => null);
   if (!d) return;
   if (!d.ingesteld){ if (handmatig) toast("Automatische updates zijn niet ingesteld"); return; }
-  if (d.fout){ if (handmatig) toast("Kon niet controleren op updates. Is er internet?"); return; }
+  if (d.fout){ if (handmatig) dialoog("Kon niet controleren op updates", `<p>${esc(t("Is er internet? Probeer het later nog eens."))}</p>${d.reden ? `<p class="tijd notrans">${esc(d.reden)}</p>` : ""}`); return; }
   if (!d.nieuw){ if (handmatig) toast(`U heeft de nieuwste versie (${d.versie})`); return; }
   dialoog("Er is een nieuwe versie", `<p>Versie ${esc(d.nieuwe_versie)} is beschikbaar. U heeft nu versie ${esc(d.versie)}.</p>${d.notities ? `<p class="tijd">${esc(d.notities)}</p>` : ""}<p>Het bijwerken gaat vanzelf. De app sluit even en start daarna opnieuw.</p>`,
     [{t:"Later"}, {t:"Nu bijwerken", ic:"download", hoofd:true, f: async () => { toast("De nieuwe versie wordt gedownload…"); api("/api/instellingen", {update_notities:{versie:d.nieuwe_versie, tekst:String(d.notities || "").slice(0, 1500)}}).catch(() => {}); const r = await api("/api/bijwerken", {}).catch(() => ({ok:false})); if (!r.ok) toast("Bijwerken lukte niet"); else if (r.pagina) toast("De downloadpagina is geopend. Download daar de nieuwe versie."); }}]);
@@ -371,15 +379,62 @@ function rng(zaad){ let s = (zaad >>> 0) || 1; return () => { s ^= s << 13; s >>
 function schud(a, r){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function dagZaad(n){ const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() + (n || 0) * 7919; }
 
+/* ---------------- Uitnodigingen om te spelen (na een melding) ---------------- */
+const DOEL_NAAM = {schaken:"Schaken", dammen:"Dammen", woordspel:"Woordspel", patience:"Patience", schaaktraining:"Puzzel van de dag", weekoverzicht:"Weekoverzicht", puzzels:"Spellen"};
+function openDoel(doel){
+  if (doel === "weekoverzicht") weekOverzicht(true);
+  else if (doel === "schaaktraining" && typeof dagPuzzelLes === "function"){ ga({soort:"schaaktraining"}); setTimeout(() => lesStart(dagPuzzelLes(), 0), 300); }
+  else if (["schaken", "dammen", "woordspel"].includes(doel)){ ga({soort:doel}); setTimeout(() => { const b = $("#smverder") || $("#wsverder"); if (b) b.click(); }, 700); }
+  else ga({soort:doel});
+}
+function meldingStatus(s){
+  if (s.doel && !(S.spel && $("#spelvol"))){ S.uitnodiging = null; openDoel(s.doel); }
+  const oud = JSON.stringify(S.uitnodiging || null);
+  S.uitnodiging = s.uitnodiging || null;
+  if (JSON.stringify(S.uitnodiging) !== oud && $("#uitnodigingplek")) $("#uitnodigingplek").innerHTML = uitnodigingHTML(), bindUitnodiging();
+}
+function uitnodigingHTML(){
+  const u = S.uitnodiging; if (!u) return "";
+  setTimeout(bindUitnodiging, 0);
+  return `<div class="uitnodiging"><span class="unic">${ic(u.doel === "schaken" || u.doel === "schaaktraining" ? "schaak" : u.doel === "dammen" ? "dam" : u.doel === "patience" ? "kaarten" : u.doel === "woordspel" ? "letters" : "ster")}</span>
+    <p class="notrans">${esc(u.tekst)}</p><button class="knop hoofd" type="button" id="unja">${ic("play")} ${esc(t(u.doel === "weekoverzicht" ? "Bekijken" : "Speel nu"))}</button>
+    <button class="knop" type="button" id="unnee" aria-label="${esc(t("Niet nu"))}">${esc(t("Niet nu"))}</button></div>`;
+}
+function bindUitnodiging(){
+  const ja = $("#unja"), nee = $("#unnee"); if (!ja) return;
+  ja.onclick = () => { const d = S.uitnodiging && S.uitnodiging.doel; S.uitnodiging = null; api("/api/uitnodiging", {weg:true}).catch(() => {}); if (d) openDoel(d); };
+  nee.onclick = () => { S.uitnodiging = null; $("#uitnodigingplek").innerHTML = ""; api("/api/uitnodiging", {weg:true}).catch(() => {}); };
+}
+
+/* ---------------- Weekoverzicht van de spellen ---------------- */
+async function weekOverzicht(altijd){
+  for (let i = 0; i < 30 && !altijd && document.querySelector(".dialoogscherm"); i++) await wacht(2000);
+  const w = await api("/api/weekoverzicht").catch(() => null);
+  if (!w || (!altijd && (w.gezien || !w.totaal))) return;
+  const NAAM = {schaken:"Schaken", dammen:"Dammen", woordspel:"Woordspel", patience:"Patience", sudoku:"Sudoku", woordzoeker:"Woordzoeker"};
+  const rijen = Object.entries(w.spellen).map(([s, r]) => `<li><span>${esc(t(NAAM[s] || s))}</span><b class="notrans">${r.gespeeld}×</b><span>${r.gewonnen ? `${esc(t("gewonnen"))}: <b class="notrans">${r.gewonnen}</b>` : ""}</span></li>`).join("");
+  const datum = s => { const d = new Date(s + "T12:00"); return `${d.getDate()} ${t(MAANDEN[d.getMonth()])}`; };
+  dialoog("Uw week in spellen", w.totaal ? `<p class="tijd">${esc(datum(w.van))} – ${esc(datum(w.tot))}</p>
+    <div class="weekgetal"><div><b class="notrans">${w.gespeeld}</b><span>${esc(t("potjes"))}</span></div><div><b class="notrans">${w.gewonnen}</b><span>${esc(t("gewonnen"))}</span></div>
+      <div><b class="notrans">${w.puzzels}</b><span>${esc(t("puzzels opgelost"))}</span></div><div><b class="notrans">${w.lessen}</b><span>${esc(t("lessen gedaan"))}</span></div></div>
+    ${rijen ? `<ul class="weekrijen">${rijen}</ul>` : ""}<p>${esc(t(w.gewonnen >= 3 ? "Wat een week! Ga zo door." : w.totaal >= 3 ? "Lekker bezig geweest. Tot volgende week!" : "Fijn dat u speelde. Deze week weer een potje?"))}</p>`
+    : `<p>${esc(t("Vorige week is er niet gespeeld. Zin in een potje?"))}</p>`,
+    [{t:"Naar de spellen", f:() => ga({soort:"puzzels"})}, {t:"Fijn", hoofd:true}]);
+  if (!altijd) api("/api/weekoverzicht", {gezien:w.week}).catch(() => {});
+}
+
 VIEWS.puzzels = v => {
   zetKop("Spellen en puzzels", "Rustig aan, er is geen tijdslimiet. Bij schaken en dammen speelt u tegen de computer.");
   inhoud(`<div class="puzzelkeuze">
-    <button class="puzzeltegel" type="button" data-ga="schaken"><span class="pz-ic" style="--c:#37474F">${ic("schaak")}</span><span><b>Schaken</b><span>Speel tegen de computer, makkelijk, gemiddeld of moeilijk. De app laat zien waar een stuk heen mag.</span></span></button>
-    <button class="puzzeltegel" type="button" data-ga="dammen"><span class="pz-ic" style="--c:#8D4E2A">${ic("dam")}</span><span><b>Dammen</b><span>Op een bord van 10 bij 10, met de echte regels. De app helpt als u moet slaan.</span></span></button>
+    <button class="puzzeltegel" type="button" data-ga="schaken"><span class="pz-ic" style="--c:#37474F">${ic("schaak")}</span><span><b>Schaken</b><span>Speel tegen de computer, in tien standen van Beginner tot Meester. Met 50 lessen.</span></span></button>
+    <button class="puzzeltegel" type="button" data-ga="woordspel"><span class="pz-ic" style="--c:#B5651D">${ic("letters")}</span><span><b>Woordspel</b><span>Leg woorden op het bord met uw letters, tegen de computer. In tien standen.</span></span></button>
+    <button class="puzzeltegel" type="button" data-ga="dammen"><span class="pz-ic" style="--c:#8D4E2A">${ic("dam")}</span><span><b>Dammen</b><span>Op een bord van 10 bij 10, met de echte regels, in tien standen. De app helpt als u moet slaan.</span></span></button>
     <button class="puzzeltegel" type="button" data-ga="patience"><span class="pz-ic" style="--c:#2F7D4F">${ic("kaarten")}</span><span><b>Patience</b><span>Het bekende kaartspel. Klik op een kaart en hij gaat vanzelf naar een goede plek.</span></span></button>
     <button class="puzzeltegel" type="button" data-ga="sudoku"><span class="pz-ic" style="--c:#1565C0">${ic("raster")}</span><span><b>Sudoku</b><span>Vul de cijfers 1 tot en met 9 in. Elk cijfer komt in elke rij, kolom en blok één keer voor.</span></span></button>
     <button class="puzzeltegel" type="button" data-ga="woordzoeker"><span class="pz-ic" style="--c:#2E7D32">${ic("letters")}</span><span><b>Woordzoeker</b><span>Zoek de verstopte woorden. Klik op de eerste en de laatste letter van een woord.</span></span></button>
-  </div>`);
+  </div>
+  <div class="rij" style="margin-top:1.2rem"><button class="knop" type="button" id="weeknu">${ic("ster")} Mijn weekoverzicht</button><button class="knop" type="button" data-ga="partijen">${ic("zoek")} Mijn partijen</button></div>`);
+  $("#weeknu").onclick = () => weekOverzicht(true);
 };
 
 /* Sudoku */

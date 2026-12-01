@@ -313,7 +313,7 @@ function reviewTeken(){
       <button class="knop" type="button" id="anfout">${ic("zoek")} Naar mijn volgende fout</button>
       <div class="spvol-ruimte"></div>
       <button class="knop hoofd groot" type="button" id="annieuw">${ic("vernieuw")} Nog een keer spelen</button>
-      <button class="knop spstop" type="button" id="anmenu">${ic("kruis")} Naar het menu</button>
+      <button class="knop spstop" type="button" id="anmenu">${ic("kruis")} ${g.uitArchief ? "Terug naar mijn partijen" : "Naar het menu"}</button>
     </aside></div>`;
   el.querySelectorAll("[data-an]").forEach(b => b.onclick = () => { g.review.i = +b.dataset.an; reviewTeken(); });
   el.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => reviewNav(b.dataset.nav));
@@ -600,6 +600,199 @@ const LESSEN = [
      ["e8e7", "De koning moet naar e7."],
      ["c3d5", "Zet het paard op d5. Mat!", "Schaakmat, zonder dame! Drie lichte stukken werken samen.", {w:"Légal speelde deze partij rond 1750 in Café de la Régence in Parijs, het beroemdste schaakcafé van die tijd. Ook Napoleon kwam daar schaken."}]],
      slot:"Les: pak niet zomaar een groot stuk zonder te kijken wat de ander daarna kan doen."}]},
+  /* ---------- Eindspelen ---------- */
+  {id:"kdk", titel:"Mat met dame en koning", stuk:"q", groep:"Eindspelen",
+   geschiedenis:"Dit is het eerste eindspel dat schakers leren. Al in het schaakboek van Lucena uit 1497 staat hoe het moet.",
+   uitleg:"Met dame en koning tegen een kale koning wint u altijd. Duw de koning met uw dame naar de rand, haal uw eigen koning erbij en geef dan mat. Let op: laat de koning altijd een vakje over, anders is het pat.",
+   taken:[{fen:"k7/8/1K6/8/8/8/8/3Q4 w - -", soort:"mat", tekst:"De zwarte koning staat in de hoek. Uw koning helpt al mee. Zet mat met de dame."},
+          {fen:"7k/8/6K1/8/8/8/8/1Q6 w - -", soort:"mat", tekst:"Weer in de hoek. Zet mat met de dame."},
+          {fen:"4k3/8/4K3/8/8/8/8/7Q w - -", soort:"mat", tekst:"Nu staat de koning midden op de rand. Uw koning staat er recht tegenover. Zet mat."}]},
+  {id:"ktk", titel:"Mat met toren en koning", stuk:"r", groep:"Eindspelen",
+   geschiedenis:"Een toren is minder sterk dan een dame, maar ook toren en koning winnen altijd. Wel duurt het wat langer: soms wel zestien zetten.",
+   uitleg:"Met een toren gaat het net zo: de toren duwt de koning naar de rand, uw koning komt er recht tegenover staan, en dan geeft de toren mat langs de rand.",
+   taken:[{fen:"4k3/8/4K3/8/8/8/8/7R w - -", soort:"mat", tekst:"De koningen staan tegenover elkaar. Geef mat met de toren langs de bovenrand."},
+          {fen:"k7/2K5/8/8/8/8/8/7R w - -", soort:"mat", tekst:"De koning zit in de hoek. Zet mat met de toren."},
+          {fen:"7k/8/6K1/8/8/8/8/R7 w - -", soort:"mat", tekst:"Nog één keer: zet mat met de toren."}]},
+  {id:"promoveren", titel:"Promoveren: een nieuwe dame", stuk:"p", groep:"Eindspelen",
+   geschiedenis:"In het oude Arabische schaak werd een pion aan de overkant maar een zwakke raadsheer. Pas toen de dame rond 1475 sterk werd, werd promoveren zo belangrijk.",
+   uitleg:"Komt een pion aan de overkant van het bord, dan wordt hij een nieuw stuk. Bijna altijd kiest u een dame, het sterkste stuk. De app doet dat vanzelf.",
+   taken:[{fen:"8/4P3/8/8/8/8/k7/4K3 w - -", soort:"promotie", tekst:"Schuif de pion naar de overkant. Hij wordt een dame."},
+          {fen:"8/1k2P3/8/8/8/8/8/4K3 w - -", soort:"promotie", tekst:"De zwarte koning is te ver weg. Maak een nieuwe dame."},
+          {fen:"3r3k/4P3/8/8/8/8/8/4K3 w - -", soort:"zet", goed:["e7d8"], tekst:"Een pion slaat schuin. Sla de toren en promoveer tegelijk!"}]},
+  {id:"vierkant", titel:"Het vierkant van de pion", stuk:"k", groep:"Eindspelen",
+   uitleg:"Een handige truc: denk een vierkant vanaf de pion tot de overkant. Staat de koning in dat vierkant, of kan hij er meteen in stappen, dan haalt hij de pion in. Staat hij erbuiten, dan is de pion te snel.",
+   taken:[{fen:"k7/8/8/7p/2K5/8/8/8 w - -", soort:"zet", goed:["c4d3", "c4d4", "c4d5"], tekst:"De zwarte pion loopt naar h1. Zet uw koning in het vierkant van de pion (de lijnen d tot en met h), dan haalt u hem in."},
+          {fen:"8/8/8/5k2/P7/8/8/K7 w - -", soort:"zet", goed:["a4a5"], tekst:"Nu andersom: de zwarte koning staat buiten het vierkant van uw pion. Loop meteen met de pion!", goedTekst:"Goed! Het vierkant wordt kleiner en de koning komt er niet meer in."}]},
+  {id:"koningpion", titel:"De koning helpt de pion", stuk:"k", groep:"Eindspelen", kleur:"w",
+   geschiedenis:"Steinitz, de eerste officiële wereldkampioen (1886), zei al: in het eindspel is de koning een sterk stuk. Laat hem meedoen!",
+   uitleg:"Met alleen een pion tegen de koning wint u als uw eigen koning vóór de pion loopt en de weg vrijmaakt.",
+   taken:[{fen:"4k3/8/5K2/4P3/8/8/8/8 w - -", soort:"reeks", kleur:"w", tekst:"U speelt met wit. Breng uw pion met hulp van uw koning naar de overkant.", zetten:[
+     ["f6e6", "Zet uw koning recht voor de pion, op e6.", "Uw koning houdt de zwarte koning weg van de pion."],
+     ["e8d8", "De zwarte koning gaat opzij."],
+     ["e6f7", "Zet uw koning op f7.", "Nu bewaakt uw koning e7 en e8. De pion kan niet meer tegengehouden worden."],
+     ["d8d7", "Zwart komt dichterbij."],
+     ["e5e6", "Schuif de pion naar e6. Schaak!", "De pion geeft schaak en loopt gewoon door."],
+     ["d7d6", "De koning moet opzij."],
+     ["e6e7", "Schuif door naar e7.", "Nog één stap."],
+     ["d6d7", "Zwart probeert het nog."],
+     ["e7e8", "Promoveer naar e8!", "Een nieuwe dame, beschermd door uw koning. Gewonnen!"]],
+     slot:"Onthoud: in het eindspel loopt de koning vóór de pion uit."}]},
+  {id:"torenachter", titel:"De toren achter de vrijpion", stuk:"r", groep:"Eindspelen",
+   geschiedenis:"Dit is de beroemde regel van de Duitse meester Siegbert Tarrasch (rond 1900): zet de toren áchter de vrijpion, nooit ervoor.",
+   uitleg:"Een vrijpion is een pion die door geen enkele pion meer tegengehouden kan worden. Zet uw toren achter zo’n pion: hoe verder de pion loopt, hoe meer ruimte de toren krijgt.",
+   taken:[{fen:"6k1/8/8/P7/8/8/5PK1/7R w - -", soort:"zet", goed:["h1a1"], tekst:"Uw a-pion is een vrijpion. Zet de toren erachter, op de a-lijn."},
+          {fen:"6k1/8/8/P7/8/8/5PK1/R7 w - -", soort:"zet", goed:["a5a6"], tekst:"De toren staat goed. Schuif de pion nu op: de toren beschermt hem van achteren."}]},
+
+  /* ---------- Matpatronen ---------- */
+  {id:"achterrij", titel:"Mat op de achterste rij", stuk:"r", groep:"Matpatronen",
+   geschiedenis:"Dit mat komt zo vaak voor dat schakers het ‘het achterste-rij-mat’ noemen. Ook grootmeesters trappen er nog weleens in.",
+   uitleg:"Staat de koning achter zijn eigen pionnen en is de achterste rij niet goed bewaakt, dan geeft een toren of dame daar mat. Tip voor uzelf: maak op tijd een ‘luchtgat’ voor uw koning.",
+   taken:[{fen:"6k1/5ppp/8/8/8/8/1Q3PPP/6K1 w - -", soort:"mat", tekst:"De koning zit achter zijn pionnen. Zet mat met de dame."},
+          {fen:"3r2k1/5ppp/8/8/8/8/5PPP/3RR1K1 w - -", soort:"mat", tekst:"Zwart heeft maar één toren om de achterste rij te bewaken. Zet mat!"},
+          {fen:"7k/6pp/8/8/8/8/6PP/4R1K1 w - -", soort:"mat", tekst:"Zet mat met de toren."}]},
+  {id:"arabisch", titel:"Het Arabische mat", stuk:"n", groep:"Matpatronen",
+   geschiedenis:"Dit mat met toren en paard staat al in Arabische schaakboeken van meer dan duizend jaar geleden. Daarom heet het zo.",
+   uitleg:"Paard en toren werken samen: het paard beschermt de toren en bewaakt een vluchtveld van de koning. Samen zetten ze de koning in de hoek mat.",
+   taken:[{fen:"7k/R7/5N2/8/8/8/8/6K1 w - -", soort:"mat", tekst:"Het paard staat al klaar. Zet mat met de toren."},
+          {fen:"7k/8/5N2/8/8/8/8/6RK w - -", soort:"mat", tekst:"Nu staat de toren op de g-lijn. Zet weer mat."}]},
+  {id:"dameloper", titel:"Dame en loper samen", stuk:"q", groep:"Matpatronen",
+   uitleg:"Een loper die een veld naast de koning bewaakt, en een dame die daar heen gaat: dat is een van de meest voorkomende matten. De loper beschermt de dame, zodat de koning haar niet kan slaan.",
+   taken:[{fen:"5rk1/5pp1/8/7Q/8/3B4/8/6K1 w - -", soort:"mat", tekst:"Uw loper mikt op h7. Zet mat met de dame."},
+          {fen:"6k1/5p1p/5Qp1/8/8/2B5/8/6K1 w - -", soort:"mat", tekst:"Nu mikt de loper op g7. Zet mat."}]},
+  {id:"dubbelschaak", titel:"Dubbelschaak", stuk:"n", groep:"Matpatronen",
+   geschiedenis:"In 1910 won Richard Réti in Wenen in maar elf zetten van Savielly Tartakower, met een prachtig dubbelschaak. U speelt die partij na bij ‘Beroemde partijen’.",
+   uitleg:"Bij dubbelschaak geven twee stukken tegelijk schaak. Dan helpt ertussen zetten of slaan niet meer: de koning móet lopen. Kan hij nergens heen, dan is het mat.",
+   taken:[{fen:"3qkb2/3p4/8/8/4N3/8/8/4R1K1 w - -", soort:"mat", tekst:"Zet het paard weg zodat de toren schaak geeft, en geef met het paard óók schaak. Dat is mat!"},
+          {fen:"2bkr3/2p1p3/8/8/3N4/8/8/3R2K1 w - -", soort:"mat", tekst:"Nog een dubbelschaak, nu op de d-lijn. Zet mat."}]},
+  {id:"epaulet", titel:"Het epaulettenmat", stuk:"q", groep:"Matpatronen",
+   geschiedenis:"Epauletten zijn de schouderstukken op een uniform. De twee torens naast de koning lijken daarop, en ze zitten hem precies in de weg.",
+   uitleg:"Staan er aan beide kanten van de koning eigen stukken, dan kan hij niet opzij. Een dame recht ervoor is dan genoeg voor mat.",
+   taken:[{fen:"3rkr2/8/8/8/8/8/Q7/4K3 w - -", soort:"mat", tekst:"De torens staan naast de koning als epauletten. Zet mat met de dame."},
+          {fen:"2rkr3/8/8/8/8/8/7Q/6K1 w - -", soort:"mat", tekst:"Weer twee torens naast de koning. Zet mat."}]},
+  {id:"tweelopers", titel:"Mat met twee lopers", stuk:"b", groep:"Matpatronen",
+   geschiedenis:"Het mat met twee kruisende lopers heet ‘het mat van Boden’, naar de Engelse schaker Samuel Boden. Hij speelde het in 1853 in Londen.",
+   uitleg:"Twee lopers die elkaar kruisen, sluiten samen alle vluchtvelden af. De ene geeft schaak, de andere bewaakt de velden ernaast.",
+   taken:[{fen:"2kr4/3n4/8/8/5B2/8/4B3/6K1 w - -", soort:"mat", tekst:"De loper op f4 bewaakt b8 en c7. Zet mat met de andere loper."},
+          {fen:"k7/p7/8/8/5B2/3B4/8/6K1 w - -", soort:"mat", tekst:"De koning staat in de hoek. Zet mat met een loper."}]},
+
+  /* ---------- Middenspel ---------- */
+  {id:"openlijn", titel:"Een open lijn voor de toren", stuk:"r", groep:"Middenspel",
+   geschiedenis:"De Letse wereldkampioen Aaron Nimzowitsch schreef in 1925: een toren hoort op een open lijn. Daar kan hij ver kijken en diep in het kamp van de ander komen.",
+   uitleg:"Een open lijn is een lijn zonder pionnen. Een toren staat daar het best: hij kan van voor naar achter over het hele bord.",
+   taken:[{fen:"r4rk1/ppp2ppp/2n5/8/8/2N5/PPP2PPP/R4RK1 w - -", soort:"zet", goed:["a1d1", "a1e1", "f1d1", "f1e1"], tekst:"De d- en de e-lijn zijn open. Zet een toren op een open lijn."}]},
+  {id:"diagonaal", titel:"De lange diagonaal", stuk:"b", groep:"Middenspel",
+   uitleg:"Een loper op g2 (of b2) kijkt over de hele lange diagonaal, van hoek tot hoek. Dit heet een ‘fianchetto’, Italiaans voor ‘op de flank’.",
+   taken:[{fen:"rnbqkb1r/ppp1pppp/5n2/3p4/8/5NP1/PPPPPP1P/RNBQKB1R w KQkq -", soort:"zet", goed:["f1g2"], tekst:"U heeft de g-pion al één stap gezet. Zet uw loper op g2."},
+          {fen:"r3k3/8/8/8/8/8/6B1/6K1 w - -", soort:"zet", goed:["g2a8"], tekst:"Kijk hoe ver de loper kijkt: helemaal tot de hoek. Sla de toren!"}]},
+  {id:"sterkveld", titel:"Een sterk veld voor het paard", stuk:"n", groep:"Middenspel",
+   uitleg:"Een paard is het sterkst in het midden, op een veld waar geen pion van de ander het kan wegjagen. Zo’n veld heet een ‘voorpost’.",
+   taken:[{fen:"r1bq1rk1/pp3ppp/2np1n2/4p3/4P3/2N5/PPP1BPPP/R1BQ1RK1 w - -", soort:"zet", goed:["c3d5"], tekst:"Zwart heeft geen c-pion meer, dus geen pion kan d5 ooit nog aanvallen. Zet uw paard op dat sterke veld."}]},
+  {id:"zevenderij", titel:"De toren op de zevende rij", stuk:"r", groep:"Middenspel",
+   geschiedenis:"Schakers noemen een toren op de zevende rij soms ‘een varken’: hij eet alle pionnen op die hij tegenkomt.",
+   uitleg:"Op de zevende rij staan de pionnen van de ander nog op hun beginplek. Een toren daar valt ze allemaal tegelijk aan, en houdt de koning vast op de achterste rij.",
+   taken:[{fen:"6k1/1p3ppp/8/8/8/8/5PPP/3R2K1 w - -", soort:"zet", goed:["d1d7"], tekst:"Zet uw toren op de zevende rij. Kijk hoeveel pionnen hij dan aanvalt."}]},
+  {id:"vrijpion", titel:"Een vrijpion moet lopen", stuk:"p", groep:"Middenspel", kleur:"w",
+   geschiedenis:"Nimzowitsch noemde een vrijpion ‘een misdadiger die achter slot en grendel hoort’. Voor de ander is hij levensgevaarlijk.",
+   uitleg:"Heeft u een vrijpion en kan de koning van de ander er niet bij, schuif hem dan door! Elke stap brengt een nieuwe dame dichterbij.",
+   taken:[{fen:"7k/5ppp/8/3P4/8/8/5PPP/6K1 w - -", soort:"reeks", kleur:"w", tekst:"U speelt met wit. Uw d-pion is een vrijpion.", zetten:[
+     ["d5d6", "Schuif de pion naar d6.", "Geen enkele zwarte pion kan hem nog tegenhouden."],
+     ["h8g8", "De zwarte koning komt eraan."],
+     ["d6d7", "Door naar d7!", "De koning is te laat."],
+     ["g8f8", "De koning doet een laatste poging."],
+     ["d7d8", "Promoveer!", "Een nieuwe dame, en ze geeft meteen schaak."]],
+     slot:"Een vrijpion die ver is opgerukt, is vaak een stuk waard."}]},
+
+  /* ---------- Beroemde partijen ---------- */
+  {id:"onsterfelijk", titel:"De Onsterfelijke Partij (1851)", stuk:"b", groep:"Beroemde partijen", kleur:"w",
+   geschiedenis:"Adolf Anderssen speelde deze partij in 1851 in Londen tegen Lionel Kieseritzky, in een pauze van het eerste grote schaaktoernooi ooit. Kieseritzky was zo onder de indruk dat hij de zetten meteen naar Parijs stuurde.",
+   uitleg:"Anderssen offert een loper, twee torens en zelfs zijn dame, en zet dan mat met zijn laatste kleine stukken. Speel de slotzetten met wit mee.",
+   taken:[{fen:"rnb1k1nr/p2p1ppp/8/1pbN1N1P/4PBP1/3P1Q2/PqP5/R4KR1 w kq -", soort:"reeks", kleur:"w", tekst:"U speelt met wit (Anderssen). Zwart heeft al veel stukken gewonnen, maar uw stukken staan klaar.", zetten:[
+     ["f4d6", "Zet uw loper op d6.", "Een rustige zet, maar uw toren op g1 staat nu vrij om te slaan. Anderssen let er niet op."],
+     ["c5g1", "Zwart slaat uw toren."],
+     ["e4e5", "Schuif de pion naar e5.", "Nu kan de zwarte dame niet meer terug om haar koning te helpen."],
+     ["b2a1", "Zwart slaat ook uw andere toren. Schaak!"],
+     ["f1e2", "Zet uw koning op e2.", "Twee torens kwijt, maar de aanval gaat door."],
+     ["b8a6", "Zwart brengt zijn paard naar a6."],
+     ["f5g7", "Sla met het paard op g7. Schaak!", "Het paard jaagt de koning op."],
+     ["e8d8", "De koning moet naar d8."],
+     ["f3f6", "Zet uw dame op f6. Schaak!", "Het grootste offer: de dame!"],
+     ["g8f6", "Zwart slaat de dame met het paard."],
+     ["d6e7", "Zet de loper op e7. Mat!", "Schaakmat met drie kleine stukken. Daarom heet dit de Onsterfelijke Partij.", {w:"Anderssen gaf een loper, twee torens en zijn dame weg, en won toch."}]],
+     slot:"Deze partij wordt al meer dan 170 jaar overal ter wereld nagespeeld."}]},
+  {id:"altijdgroen", titel:"De Altijdgroene Partij (1852)", stuk:"q", groep:"Beroemde partijen", kleur:"w",
+   geschiedenis:"Opnieuw Adolf Anderssen, nu in 1852 in Berlijn tegen Jean Dufresne. De grote Wilhelm Steinitz noemde deze partij later ‘de altijdgroene in de lauwerkrans van Anderssen’.",
+   uitleg:"Zwart dreigt zelf mat, maar wit is net eerder. Met een toren- en een dameoffer drijft wit de koning in een mat met twee lopers.",
+   taken:[{fen:"1r2k1r1/pbppnp1p/1bn2P2/8/Q7/B1PB1q2/P4PPP/3RR1K1 w - -", soort:"reeks", kleur:"w", tekst:"U speelt met wit (Anderssen). Zwart dreigt uw koning mat te zetten. Wit moet nu doorpakken.", zetten:[
+     ["e1e7", "Sla met de toren op e7. Schaak!", "Een offer: zwart moet terugslaan."],
+     ["c6e7", "Zwart slaat terug met het paard."],
+     ["a4d7", "Sla met de dame op d7. Schaak!", "Het dameoffer! De koning moet haar slaan."],
+     ["e8d7", "De koning slaat de dame."],
+     ["d3f5", "Zet de loper op f5. Dubbelschaak!", "Loper en toren geven tegelijk schaak."],
+     ["d7e8", "De koning vlucht naar e8."],
+     ["f5d7", "Zet de loper op d7. Schaak!", "De koning wordt verder opgejaagd."],
+     ["e8f8", "De koning gaat naar f8."],
+     ["a3e7", "Sla met de andere loper op e7. Mat!", "Schaakmat met twee lopers. Een van de mooiste aanvallen ooit.", {w:"Dufresne was een goede vriend van Anderssen. Ze speelden vaak samen in Berlijn."}]],
+     slot:"Les: soms is aanvallen de beste verdediging."}]},
+  {id:"operapartij", titel:"Morphy in de opera (1858)", stuk:"r", groep:"Beroemde partijen", kleur:"w",
+   geschiedenis:"Paul Morphy uit New Orleans speelde deze partij in 1858 in de opera van Parijs, in een loge tijdens de voorstelling, tegen een hertog en een graaf die samen speelden. Hij keek liever naar het podium en speelde daarom heel snel.",
+   uitleg:"Morphy brengt al zijn stukken snel in het spel en offert er een paar om de zwarte koning in het midden te vangen. Speel mee vanaf zijn paardoffer.",
+   taken:[{fen:"rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq b6", soort:"reeks", kleur:"w", tekst:"U speelt met wit (Morphy). Zwart heeft zijn koning nog niet in veiligheid gebracht.", zetten:[
+     ["c3b5", "Sla met uw paard op b5.", "Een offer om de lijnen te openen."],
+     ["c6b5", "Zwart slaat het paard."],
+     ["c4b5", "Sla terug met de loper. Schaak!", "Nu staat het zwarte paard op d7 straks vast."],
+     ["b8d7", "Zwart zet zijn paard ertussen."],
+     ["e1c1", "Rokeer naar de lange kant.", "Uw toren komt meteen op de d-lijn."],
+     ["a8d8", "Zwart dekt het paard met de toren."],
+     ["d1d7", "Sla met de toren op d7!", "Nog een offer."],
+     ["d8d7", "Zwart slaat terug."],
+     ["h1d1", "Zet uw andere toren op d1.", "Weer staat de zwarte toren vast."],
+     ["e7e6", "Zwart probeert te helpen met de dame."],
+     ["b5d7", "Sla met de loper op d7. Schaak!", "De toren is weg."],
+     ["f6d7", "Zwart slaat terug met het paard."],
+     ["b3b8", "Zet uw dame op b8. Schaak!", "Het laatste offer: de dame."],
+     ["d7b8", "Zwart moet de dame slaan."],
+     ["d1d8", "Zet de toren op d8. Mat!", "Schaakmat! Morphy gebruikte bijna al zijn stukken, zwart nauwelijks.", {w:"Morphy wordt nog steeds een van de grootste talenten ooit genoemd."}]],
+     slot:"Les: breng snel uw stukken in het spel, en houd uw koning niet te lang in het midden."}]},
+  {id:"retitartakower", titel:"Réti tegen Tartakower (1910)", stuk:"b", groep:"Beroemde partijen", kleur:"w",
+   geschiedenis:"Richard Réti en Savielly Tartakower speelden deze korte partij in 1910 in een café in Wenen. Hij duurde maar elf zetten.",
+   uitleg:"Een prachtig dameoffer, gevolgd door een dubbelschaak. Speel mee vanaf de lange rokade.",
+   taken:[{fen:"rnb1kb1r/pp3ppp/2p2n2/4q3/4N3/3Q4/PPPB1PPP/R3KBNR w KQkq -", soort:"reeks", kleur:"w", tekst:"U speelt met wit (Réti).", zetten:[
+     ["e1c1", "Rokeer naar de lange kant.", "Uw toren staat nu op de d-lijn, recht op de zwarte koning."],
+     ["f6e4", "Zwart slaat uw paard."],
+     ["d3d8", "Zet de dame op d8. Schaak!", "Een dameoffer! De koning moet haar slaan."],
+     ["e8d8", "De koning slaat de dame."],
+     ["d2g5", "Zet de loper op g5. Dubbelschaak!", "Loper en toren geven allebei schaak. De koning moet lopen."],
+     ["d8c7", "De koning vlucht naar c7."],
+     ["g5d8", "Zet de loper op d8. Mat!", "Schaakmat in elf zetten!", {w:"Tartakower was een geestige man. Van hem is de uitspraak: ‘De fouten liggen klaar op het bord, ze wachten alleen nog tot iemand ze maakt.’"}]],
+     slot:"Dubbelschaak is een van de sterkste zetten in het schaakspel."}]},
+  {id:"deepblue", titel:"Deep Blue tegen Kasparov (1997)", stuk:"n", groep:"Beroemde partijen", kleur:"w",
+   geschiedenis:"In mei 1997 versloeg de computer Deep Blue van IBM in New York wereldkampioen Garri Kasparov. Het was voor het eerst dat een computer een wedstrijd won van een regerend wereldkampioen. Dit is de laatste, beslissende partij.",
+   uitleg:"De computer offert al vroeg een paard op e6, en de zwarte koning komt nooit meer veilig te staan. Speel mee met wit, de computer.",
+   taken:[{fen:"r1bqkb1r/pp1n1pp1/2p1pn1p/6N1/3P4/3B1N2/PPP2PPP/R1BQK2R w KQkq -", soort:"reeks", kleur:"w", tekst:"U speelt met wit (Deep Blue).", zetten:[
+     ["g5e6", "Sla met het paard op e6!", "Een paardoffer: daarmee openen de lijnen naar de zwarte koning."],
+     ["d8e7", "Kasparov zet zijn dame op e7."],
+     ["e1g1", "Rokeer: breng uw koning in veiligheid.", "Eerst veilig, dan aanvallen."],
+     ["f7e6", "Zwart slaat het paard."],
+     ["d3g6", "Zet de loper op g6. Schaak!", "De koning kan niet meer rokeren."],
+     ["e8d8", "De koning gaat naar d8."],
+     ["c1f4", "Breng de andere loper naar f4.", "Alle stukken doen mee."],
+     ["b7b5", "Zwart probeert ruimte te maken."],
+     ["a2a4", "Zet de a-pion naar a4.", "Ook aan de andere kant gaat de aanval verder."],
+     ["c8b7", "Zwart brengt zijn loper naar b7."],
+     ["f1e1", "Zet de toren op e1.", "De toren mikt op de zwarte dame."],
+     ["f6d5", "Zwart zet een paard op d5."],
+     ["f4g3", "Zet de loper op g3.", "Een rustige zet: de loper blijft gevaarlijk."],
+     ["d8c8", "De koning loopt verder weg."],
+     ["a4b5", "Sla op b5.", "De lijnen gaan open."],
+     ["c6b5", "Zwart slaat terug."],
+     ["d1d3", "Zet de dame op d3.", "Ze valt b5 aan en doet mee."],
+     ["b7c6", "Zwart dekt met de loper."],
+     ["g6f5", "Zet de loper op f5!", "Nog een offer."],
+     ["e6f5", "Zwart slaat de loper."],
+     ["e1e7", "Sla met de toren de dame op e7!", "De zwarte dame is weg."],
+     ["f8e7", "Zwart slaat de toren terug."],
+     ["c2c4", "Zet de c-pion naar c4.", "Kasparov gaf het hier op. De computer had gewonnen.", {w:"Kasparov was zo boos dat hij IBM om een herkansing vroeg. Die kwam er nooit: Deep Blue werd na de wedstrijd uit elkaar gehaald."}]],
+     slot:"Sinds 1997 spelen computers sterker dan elke mens. Ook de computer in deze app gebruikt dezelfde soort rekenkunst, alleen veel eenvoudiger."}]},
 ];
 
 /* =========================== DAMLESSEN =========================== */
@@ -656,7 +849,9 @@ function lesOverzicht(v, lijst, titel, sub, terug){
     const aantal = lijst.filter(l => klaar.includes(l.id)).length;
     const dag = lijst === LESSEN ? `<button class="les dagpuzzel" type="button" id="lesdag"><span class="lesstuk">${ic("ster")}</span>
         <span class="lestekst"><b>Puzzel van de dag</b><span>${esc(dagPuzzel().tekst)}</span></span>${S.dagKlaar === vandaagSleutel() ? `<span class="lesvink">${ic("vink")}</span>` : ""}</button>` : "";
-    inhoud(`<div class="lesvoortgang"><b>${aantal} van ${lijst.length} lessen gedaan</b><div class="anbalk"><i style="width:${Math.round(100 * aantal / lijst.length)}%"></i></div></div>
+    const verder = volgendeLes(lijst, null);
+    inhoud(`<div class="lesvoortgang"><b>${aantal} van ${lijst.length} lessen gedaan</b><div class="anbalk"><i style="width:${Math.round(100 * aantal / lijst.length)}%"></i></div>
+      ${verder ? `<button class="knop hoofd groot lesverder" type="button" id="lesverder">${ic("play")} <span>${aantal ? "Verder met" : "Begin met"}: <b>${esc(verder.titel)}</b></span></button>` : `<p class="lesallesklaar">${ic("ster")} U heeft alle lessen gedaan!</p>`}</div>
       ${dag ? `<div class="lessen lesdagrij">${dag}</div>` : ""}
       ${groepen.map(gr => `<h2 class="tussen">${esc(gr)}</h2><div class="lessen">${lijst.filter(l => l.groep === gr).map(l => `
         <button class="les${klaar.includes(l.id) ? " klaar" : ""}" type="button" data-les="${l.id}">
@@ -664,6 +859,7 @@ function lesOverzicht(v, lijst, titel, sub, terug){
           <span class="lestekst"><b>${esc(l.titel)}</b><span>${l.taken[0].soort === "reeks" ? (l.kleur === "b" ? "Speel mee met zwart" : l.kleur === "w" ? "Speel mee met wit" : "Speel mee") : `${l.taken.length} ${l.taken.length === 1 ? "opdracht" : "opdrachten"}`}</span></span>
           ${klaar.includes(l.id) ? `<span class="lesvink">${ic("vink")}</span>` : ""}</button>`).join("")}</div>`).join("")}`);
     $$("[data-les]").forEach(b => b.onclick = () => lesStart(b.dataset.les, 0));
+    if ($("#lesverder")) $("#lesverder").onclick = () => lesStart(verder.id, 0);
     if ($("#lesdag")) $("#lesdag").onclick = () => lesStart(dagPuzzelLes(), 0);
   })();
 }
@@ -673,6 +869,13 @@ VIEWS.damtraining = v => lesOverzicht(v, DAMLESSEN, "Leren dammen", "Korte lesse
   {t:"Naar dammen", ic:"dam", f:() => ga({soort:"dammen"})});
 const lesIcoon = l => l.spel === "dammen" ? `<span class="schijf ${l.stuk === "dam" ? "wit dam" : "wit"} lesschijf">${l.stuk === "dam" ? "♛︎" : ""}</span>` : l.stuk === "x" ? "✕" : SK_GLIEF[l.stuk] + "︎";
 const lesLijst = les => les.spel === "dammen" ? DAMLESSEN : LESSEN;
+/* De eerste les die nog niet gedaan is, na de les `na` (of vanaf het begin) */
+function volgendeLes(lijst, na){
+  const klaar = new Set([...(S.lesKlaar || []), ...(na ? [na] : [])]);
+  const k = na ? lijst.findIndex(l => l.id === na) : -1;
+  const volgorde = [...lijst.slice(k + 1), ...lijst.slice(0, k + 1)];
+  return volgorde.find(l => !klaar.has(l.id)) || null;
+}
 function lesStart(id, taak){
   const les = typeof id === "object" ? id : [...LESSEN, ...DAMLESSEN].find(l => l.id === id); if (!les) return;
   stopSpraak();
@@ -722,7 +925,7 @@ function lesLaadTaak(){
 /* ----- Les die u zet voor zet meespeelt (opening, val of combinatie) ----- */
 const reeksStap = L => L.les.taken[L.taak].zetten[L.stap];
 const reeksOpdracht = L => "Nu u: " + reeksStap(L)[1];
-const reeksZoek = (L, id) => lesZetten(L).find(z => lzId(L, z) === id && (!z.promo || z.promo.toLowerCase() === "q"));
+const reeksZoek = (L, id) => lesZetten(L).find(z => lzId(L, z) === id && (!z.promo || z.promo === true || String(z.promo).toLowerCase() === "q"));
 function reeksComputer(L, ms){
   const gen = L.gen; L.wacht = true;
   setTimeout(() => {
@@ -816,8 +1019,8 @@ function lesTeken(){
   if ($("#lesopnieuw")) $("#lesopnieuw").onclick = () => { lesLaadTaak(); lesTeken(); };
   if ($("#lesvolgende")) $("#lesvolgende").onclick = () => { L.taak++; lesLaadTaak(); lesTeken(); };
   if ($("#lesvolgendeles")) $("#lesvolgendeles").onclick = () => {
-    const lijst = lesLijst(L.les), k = lijst.indexOf(L.les);
-    if (k >= 0 && k < lijst.length - 1) lesStart(lijst[k + 1].id, 0);
+    const volgende = volgendeLes(lesLijst(L.les), L.les.id);
+    if (volgende) lesStart(volgende.id, 0);
     else { lesSluiten(); toast("U heeft alle lessen gedaan. Knap! Tijd voor een echte partij."); }
   };
   spelMaat();
@@ -859,7 +1062,7 @@ function lesGoed(L, z){
     case "rokade": return z.rokade === t.kant;
     case "promotie": return !!z.promo;
     case "ep": return !!z.ep;
-    case "reeks": return skUci(z) === reeksStap(L)[0] && (!z.promo || z.promo.toLowerCase() === "q");
+    case "reeks": return skUci(z) === reeksStap(L)[0] && (!z.promo || z.promo === true || String(z.promo).toLowerCase() === "q");
   }
   return false;
 }

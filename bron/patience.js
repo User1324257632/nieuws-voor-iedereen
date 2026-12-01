@@ -274,6 +274,7 @@ function ptKlaar(){
   st.tijd += Date.now() - st.begin; st.begin = Date.now();
   GELUID.speel("klaar");
   api("/api/spelbewaar", {soort:"patience", spel:null}).catch(() => {});
+  api("/api/spellog", {soort:"patience", uitslag:"w"}).catch(() => {});
   $(".pttafel") && $(".pttafel").classList.add("ptfeest");
   dialoog("Gewonnen!", `<p>Alle kaarten liggen op hun plek. Knap gedaan!</p><p>U deed er ${Math.floor(s / 60)} minuten en ${s % 60} seconden over, in ${st.zetten} zetten.</p>`,
     [{t:"Bekijken"}, {t:"Nog een keer", hoofd:true, f:ptNieuwSpel}]);

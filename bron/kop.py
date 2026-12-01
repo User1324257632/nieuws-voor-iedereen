@@ -30,11 +30,13 @@ Een .exe maken (Windows): dubbelklik op maak_exe.bat, of:
     pyinstaller --onefile --windowed --collect-all webview --name NieuwsVoorIedereen nieuws_app.py
 """
 
+import base64
 import hashlib
 import html as htmlmod
 import json
 import math
 import os
+import random
 import re
 import secrets
 import shutil
@@ -48,6 +50,7 @@ import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -55,5 +58,5 @@ from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAAM = "Nieuws voor Iedereen"
-VERSIE = "10.2"
+VERSIE = "10.4"
 

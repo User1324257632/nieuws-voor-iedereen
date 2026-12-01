@@ -393,7 +393,7 @@ class Dienst(MediaMixin, ExtraMixin, SpraakMixin, LogboekMixin):
                 tellers[rid] = sum(1 for it in c["items"] if it.get("datum") and it["datum"].timestamp() > grens
                                    and it["id"] not in self.archief.gelezen)
         return {"versie": self.versie, "weer_kort": self.weer_kort(), "online": self.online, "laatst_ok": laatst,
-                "laatste": self.lijst_json(laatste), "tellers": tellers, "systeem_donker": systeem_donker(),
+                "laatste": self.lijst_json(laatste), "tellers": tellers, "systeem_donker": systeem_donker(), **self.status_spel(),
                 "bijgewerkt": f"{self.bijgewerkt:%H:%M}" if self.bijgewerkt else ""}
 
     def api_rubriek(self, q, b):
@@ -1008,6 +1008,7 @@ def _main():
     Verzoek.dienst = dienst
     server = ThreadingHTTPServer(("127.0.0.1", 0), Verzoek)
     server.daemon_threads = True
+    KLIK.update(poort=server.server_address[1], token=dienst.token)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     dienst.start_achtergrond()
     url = f"http://127.0.0.1:{server.server_address[1]}/?t={dienst.token}"
