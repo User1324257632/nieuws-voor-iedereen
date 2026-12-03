@@ -155,6 +155,7 @@ body.donker .spreeks{color:var(--sein)}
 .anzet i{font-style:normal;font-weight:800;min-width:1.3rem;font-size:.8rem}
 .beste i,.anlabel.beste i,.anmerk.beste{color:#7BD69E}
 .uitstekend i,.anmerk.uitstekend{color:#4FC3F7}
+.plan i,.anmerk.plan{color:#B39DDB}
 .goed i,.anmerk.goed{color:#A5D6A7}
 .boek i,.anmerk.boek{color:#BCAAA4}
 .onnauwkeurig i,.anmerk.onnauwkeurig{color:#FFD54A}
@@ -166,6 +167,15 @@ body.donker .spreeks{color:var(--sein)}
 .anlabel.blunder{background:rgba(255,82,82,.2);color:#FF8A80}.anlabel.fout{background:rgba(255,167,38,.2);color:#FFCC80}
 .anlabel.onnauwkeurig{background:rgba(255,213,74,.15);color:#FFE082}.anlabel.gemist{background:rgba(244,143,177,.2);color:#F8BBD0}
 .anlabel.beste,.anlabel.uitstekend,.anlabel.goed{background:rgba(46,158,91,.22);color:#A8E6BC}
+.anlabel.plan{background:rgba(149,117,205,.25);color:#D1C4E9}
+.veld.vorige.plan{box-shadow:inset 0 0 0 999px rgba(149,117,205,.4)}
+.anrondom{border-top:1px solid rgba(255,255,255,.12);padding-top:.6rem;display:grid;gap:.45rem}
+.anrondom p{margin:0;color:rgba(255,255,255,.6);font-weight:700;font-size:.92rem}
+.anchips{display:flex;flex-wrap:wrap;gap:.3rem}
+.anchips .anzet{background:rgba(255,255,255,.06)}
+.anchips .annr{font-size:.75rem;margin-right:.1rem}
+.anrij{display:flex;flex-wrap:wrap;gap:.5rem}
+.anrij .knop{min-height:2.8rem}
 .anuitleg{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);border-radius:1.1rem;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.6rem}
 .anwie{margin:0;color:rgba(255,255,255,.6);font-weight:700}
 .anwat{margin:0;font-size:1.08rem;line-height:1.5}

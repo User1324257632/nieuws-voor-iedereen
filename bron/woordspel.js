@@ -495,7 +495,8 @@ async function wsComputer(){
   let z = null;
   try { z = wsComputerZet(g, boek, g.opties.niveau); } catch(e){ console.warn(e); }
   const nv = niveauNr(g.opties.niveau);
-  const denk = (nv <= 3 ? 1800 : nv <= 6 ? 2600 : 3400) + Math.random() * 1500;
+  /* een echte speler zoekt ook even: langer bij een sterkere stand en als er veel letters liggen */
+  const denk = (nv <= 3 ? 3500 : nv <= 6 ? 5000 : 6500) + Math.random() * 3500 + (z && z.gelegd ? z.gelegd.length * 400 : 0);
   const rest = denk - (Date.now() - begin); if (rest > 0) await wacht(rest);
   if (S.ws !== g || g.uitkomst) return;
   g.denkt = false;

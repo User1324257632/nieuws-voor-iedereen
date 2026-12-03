@@ -328,6 +328,9 @@ async function ochtendCheck(altijd){
 /* Soort verandering: nieuw = iets nieuws toegevoegd, beter = verbeterd, opgelost = een fout opgelost */
 const WN_SOORT = {nieuw:"Nieuw", beter:"Verbeterd", opgelost:"Opgelost"};
 const WAT_NIEUW = {
+  "10.12": [["beter", "Schaken, dammen en woordspel: de computer neemt nu echt de tijd om na te denken, net als een echte tegenstander. Met een klok gebruikt hij zijn eigen tijd eerlijk."],
+            ["nieuw", "Partij terugkijken: bij elke zet ziet u de zetten ervoor en erna, en u kunt de volgende zetten laten afspelen. Een zet die eerst een fout leek maar een paar zetten later goed uitpakte, heet nu ‘Slim plan’."],
+            ["opgelost", "Puzzel van de dag: een paar puzzels klopten niet of hadden een verwarrende uitleg. Ze zijn allemaal opnieuw nagerekend. Na de goede zet ziet u nu op het bord hoe het verdergaat."]],
   "10.11": [["beter", "Woordspel: tijdens het leggen ziet u alleen hoeveel punten uw zet waard is. Of het woord goed is, ziet u pas als u op Leggen klikt."],
             ["beter", "Woordspel: ligt een letter op een speciaal vakje, dan schemert dat vakje er een beetje doorheen."],
             ["beter", "Woordspel: de letters van de laatste zet hebben een donkerdere kleur in plaats van een blauw randje."]],

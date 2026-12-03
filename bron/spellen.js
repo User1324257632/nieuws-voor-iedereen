@@ -687,17 +687,23 @@ function spelZet(z){
   spelTeken(); spelOpslaan(g);
   if (g.A.beurt(g.st) !== g.mens) spelComputer();
 }
-/* De computer doet alsof hij nadenkt, zoals een echte tegenstander:
-   een voor de hand liggende zet gaat vlot, een lastige stelling duurt langer. */
+/* De computer neemt de tijd, zoals een echte tegenstander: een voor de hand liggende zet gaat vlotter,
+   een lastige stelling duurt langer. Met een klok gebruikt hij zijn eigen tijd ongeveer even eerlijk als een mens. */
 function bedenktijd(g, zetten, beste){
   const r = (a, b) => a + Math.random() * (b - a);
+  const nv = niveauNr(g.opties.niveau);
   let ms;
-  if (zetten.length === 1) ms = r(700, 1300);
-  else if (g.zetten.length < 6) ms = r(900, 2200);
-  else if (beste && g.A.slaat(beste) && g.laatste && g.A.slaat(g.laatste)) ms = r(1000, 2400);   /* terugslaan */
-  else { const nv = niveauNr(g.opties.niveau); ms = nv <= 3 ? r(1500, 3500) : nv <= 6 ? r(2000, 5000) : r(2500, 6500); }
-  if (Math.random() < .12 && zetten.length > 3) ms += r(1500, 4000);                              /* af en toe twijfelen */
-  if (g.klok){ const over = g.klok[g.A.beurt(g.st)]; ms = Math.min(ms, Math.max(300, over / 25)); }
+  if (zetten.length === 1) ms = r(1500, 2500);                                                    /* er is maar één zet */
+  else if (g.zetten.length < 6) ms = r(2000, 4000);                                               /* begin van de partij */
+  else if (beste && g.A.slaat(beste) && g.laatste && g.A.slaat(g.laatste)) ms = r(2500, 4500);    /* terugslaan */
+  else ms = nv <= 3 ? r(3000, 6500) : nv <= 6 ? r(4000, 9000) : r(5000, 12000);
+  if (zetten.length > 25) ms *= 1.15;                                                             /* veel keus: langer */
+  if (Math.random() < .15 && zetten.length > 3) ms += r(2500, 6000);                              /* af en toe flink twijfelen */
+  if (g.klok){
+    /* ongeveer 35 zetten per partij: verdeel de resterende tijd, nooit onder 1 seconde */
+    const over = g.klok[g.A.beurt(g.st)], nog = Math.max(12, 35 - Math.floor(g.zetten.length / 2));
+    ms = Math.max(1000, Math.min(ms * 1.2, over / nog * r(.7, 1.4), over / 8));
+  }
   return ms;
 }
 async function spelComputer(){
